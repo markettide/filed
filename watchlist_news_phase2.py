@@ -115,7 +115,10 @@ class OpenAICompatibleEventReviewer(OpenAICompatibleClient):
                 "Use only the supplied headline, snippet, source and time.",
                 "Same company alone is not enough.",
                 "Earnings, appointments, orders and acquisitions are separate unless clearly identical.",
-                "Return JSON only with same_event, confidence and reason.",
+                'Return JSON only, in exactly this shape: {"same_event": true or false, '
+                '"confidence": number, "reason": "short text"}.',
+                "confidence is a number from 0 to 1: how sure you are that your "
+                "same_event answer is correct.",
             ],
             "article_a": left,
             "article_b": right,

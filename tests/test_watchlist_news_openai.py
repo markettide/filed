@@ -6,7 +6,9 @@ from unittest.mock import patch
 import requests
 
 from watchlist_news_free_sources import search_name
-from watchlist_news_phase2 import OPENAI_ENDPOINT, OpenAICompatibleClient
+from watchlist_news_phase2 import (
+    OPENAI_ENDPOINT, OpenAICompatibleClient, OpenAICompatibleEventReviewer,
+    parse_llm_decision)
 from watchlist_news_relevance import RelevanceFilter, build_relevance_filter
 
 
@@ -71,6 +73,21 @@ class OpenAITest(unittest.TestCase):
         self.assertIn("max_completion_tokens", payload)
         self.assertNotIn("max_tokens", payload)
         self.assertNotIn("temperature", payload)
+
+    def test_duplicate_check_asks_for_numeric_confidence(self):
+        llm = OpenAICompatibleEventReviewer(
+            api_key="test-key", endpoint=OPENAI_ENDPOINT, model="test-model",
+            session=Session('{"same_event":true,"confidence":0.9,"reason":"x"}'),
+        )
+        self.assertTrue(llm.review({})["sameEvent"])
+        sent = llm.session.calls[0][1]["json"]["messages"][1]["content"]
+        rules = " ".join(json.loads(sent)["rules"])
+        self.assertIn("confidence is a number from 0 to 1", rules)
+        self.assertIn('"same_event": true or false', rules)
+
+    def test_unreadable_confidence_never_merges(self):
+        decision = parse_llm_decision('{"same_event":true,"confidence":"high"}')
+        self.assertFalse(decision["sameEvent"])
 
     def test_filter_keeps_approved_and_never_adds_companies(self):
         answer = json.dumps({"results": [
