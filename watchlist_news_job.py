@@ -14,6 +14,7 @@ from pathlib import Path
 from watchlist_news import company_key
 from watchlist_news_free_sources import FeedPolicy, GDELTSource, PermittedFeedSource
 from watchlist_news_phase2 import OpenAICompatibleEventReviewer, run_ingestion
+from watchlist_news_relevance import build_relevance_filter
 from watchlist_news_store import _db
 
 
@@ -106,6 +107,7 @@ def main():
         delay_seconds = 60.0
     delay_seconds = max(1.0, min(delay_seconds, 300.0))
     reviewer = OpenAICompatibleEventReviewer()
+    relevance_filter = build_relevance_filter()
     totals = {
         "companyCount": len(companies),
         "sourceCount": len(sources),
@@ -116,7 +118,9 @@ def main():
         "llm": {"processed": 0, "merged": 0, "failed": 0, "skipped": True},
     }
     for index in range(run_count):
-        summary = run_ingestion(sources, companies, reviewer=reviewer)
+        summary = run_ingestion(
+            sources, companies, reviewer=reviewer, relevance_filter=relevance_filter
+        )
         for field in ("articleCount", "storyCount", "pendingReviewCount"):
             totals[field] += int(summary.get(field) or 0)
         totals["sourceErrors"].extend(summary.get("sourceErrors") or [])

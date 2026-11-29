@@ -34,10 +34,59 @@ def _db():
     stories = _database["watchlist_news_stories"]
     stories.create_index([("companyKeys", ASCENDING), ("publishedAt", DESCENDING)])
     stories.create_index("expiresAt", expireAfterSeconds=0)
+    stories.create_index("articleIds")
     reviews = _database["watchlist_news_reviews"]
     reviews.create_index([("status", ASCENDING), ("createdAt", ASCENDING)])
     reviews.create_index("expiresAt", expireAfterSeconds=0)
     return _database
+
+
+def _aware(value):
+    """MongoDB returns naive UTC datetimes; new articles carry a timezone."""
+    if isinstance(value, dt.datetime) and value.tzinfo is None:
+        return value.replace(tzinfo=dt.timezone.utc)
+    return value
+
+
+def _save_story(stories, story, now, expiry):
+    """Save one story so that no article ever sits in two stored stories.
+
+    A later run can group articles differently from the stored ones: a story can
+    gain a report, or arrive as separate pieces that were merged earlier. So any
+    saved story sharing an article is folded into this one, never duplicated.
+    """
+    incoming = {key: value for key, value in story.items() if key != "id"}
+    incoming["articleIds"] = list(story.get("articleIds") or [])
+    existing = []
+    if incoming["articleIds"]:
+        existing = list(stories.find({"articleIds": {"$in": incoming["articleIds"]}}))
+    if not existing:
+        stories.update_one(
+            {"_id": story["id"]},
+            {
+                "$set": {**story, "updatedAt": now, "expiresAt": expiry},
+                "$setOnInsert": {"createdAt": now},
+            },
+            upsert=True,
+        )
+        return
+    merged = {**incoming, "publishedAt": _aware(incoming.get("publishedAt"))}
+    for old in existing:
+        old = {**old, "publishedAt": _aware(old.get("publishedAt"))}
+        # A grouping already made (for example by the LLM) keeps its label.
+        covered = set(merged["articleIds"]) <= set(old.get("articleIds") or [])
+        method = old.get("dedupeMethod") if covered else merged.get("dedupeMethod")
+        merged = _merge_story_documents(merged, old, method=method)
+    merged["updatedAt"] = now
+    merged["expiresAt"] = expiry
+    merged["createdAt"] = min(
+        (_aware(old.get("createdAt")) or now for old in existing)
+    )
+    # Write the combined story before removing old ones, as complete_review does.
+    stories.replace_one({"_id": merged["_id"]}, merged, upsert=True)
+    stale = [old["_id"] for old in existing if old["_id"] != merged["_id"]]
+    if stale:
+        stories.delete_many({"_id": {"$in": stale}})
 
 
 def save_discovery(result, now=None):
@@ -46,14 +95,7 @@ def save_discovery(result, now=None):
     expiry = now + dt.timedelta(days=RETENTION_DAYS)
     database = _db()
     for story in result.get("stories", []):
-        database["watchlist_news_stories"].update_one(
-            {"_id": story["id"]},
-            {
-                "$set": {**story, "updatedAt": now, "expiresAt": expiry},
-                "$setOnInsert": {"createdAt": now},
-            },
-            upsert=True,
-        )
+        _save_story(database["watchlist_news_stories"], story, now, expiry)
     for pair in result.get("reviewPairs", []):
         review_id = ":".join(sorted((pair["leftId"], pair["rightId"])))
         database["watchlist_news_reviews"].update_one(
@@ -132,6 +174,10 @@ def release_review(review_id, error, now=None):
     )
 
 
+def _story_id(articles):
+    return hashlib.sha256("|".join(sorted(articles)).encode("utf-8")).hexdigest()
+
+
 def _merge_story_documents(left, right, method="llm"):
     articles = sorted(set((left.get("articleIds") or []) + (right.get("articleIds") or [])))
     sources = []
@@ -144,7 +190,7 @@ def _merge_story_documents(left, right, method="llm"):
     )
     published = [row.get("publishedAt") for row in (left, right) if row.get("publishedAt")]
     return {
-        "_id": hashlib.sha256("|".join(articles).encode("utf-8")).hexdigest(),
+        "_id": _story_id(articles),
         "companyKeys": sorted(set(
             (left.get("companyKeys") or []) + (right.get("companyKeys") or [])
         )),

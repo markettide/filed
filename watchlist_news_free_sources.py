@@ -214,6 +214,11 @@ def _gdelt_time(value):
         return None
 
 
+def search_name(name):
+    """Drop the legal suffix, which headlines almost never print."""
+    return re.sub(r"[\s,]+(limited|ltd)\.?$", "", name, flags=re.I).strip() or name
+
+
 def normalize_gdelt_article(raw, companies, start, end):
     """Normalize GDELT metadata without downloading the publisher article."""
     url = canonical_url(raw.get("url"))
@@ -290,7 +295,7 @@ class GDELTSource:
         for index, name in enumerate(selected):
             if index and self.request_interval_seconds:
                 self.sleeper(self.request_interval_seconds)
-            query = f'\"{name}\"'
+            query = f'\"{search_name(name)}\"'
             if self.source_country:
                 query += f" sourcecountry:{self.source_country}"
             request = {
@@ -335,7 +340,8 @@ class GDELTSource:
         }
 
 
-def discover_from_free_feeds(sources, companies, start, end, caches=None):
+def discover_from_free_feeds(sources, companies, start, end, caches=None,
+                             relevance_filter=None):
     """Fetch approved feeds once, then reuse Phase 1 duplicate clustering."""
     caches = dict(caches or {})
     articles = []
@@ -358,7 +364,11 @@ def discover_from_free_feeds(sources, companies, start, end, caches=None):
                 errors.append({"sourceId": source_id, **error})
         except (requests.RequestException, ValueError) as exc:
             errors.append({"sourceId": source_id, "error": str(exc)})
+    relevance_summary = {"skipped": True}
+    if relevance_filter is not None:
+        articles, relevance_summary = relevance_filter.apply(articles, companies)
     clustered = cluster_articles(articles)
+    clustered["relevance"] = relevance_summary
     clustered["sourceCaches"] = next_caches
     clustered["sourceErrors"] = errors
     clustered["articleCount"] = len(articles)
