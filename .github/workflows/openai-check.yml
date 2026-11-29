@@ -1,0 +1,26 @@
+name: Check the OpenAI news key
+
+# Manual only. Calls OpenAI with three made-up headlines; no GDELT, no database.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet requests
+      - name: Ask OpenAI to screen three sample headlines
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          WATCHLIST_NEWS_LLM_ENDPOINT: ${{ secrets.WATCHLIST_NEWS_LLM_ENDPOINT }}
+          WATCHLIST_NEWS_LLM_API_KEY: ${{ secrets.WATCHLIST_NEWS_LLM_API_KEY }}
+          WATCHLIST_NEWS_LLM_MODEL: ${{ vars.WATCHLIST_NEWS_LLM_MODEL }}
+        run: python tools/openai_check.py
