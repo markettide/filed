@@ -10,7 +10,9 @@ from urllib.parse import urlparse
 import requests
 
 
-KNOWN_LLM_HOSTS = {"api.groq.com", "openrouter.ai"}
+OPENAI_HOST = "api.openai.com"
+OPENAI_ENDPOINT = f"https://{OPENAI_HOST}/v1/chat/completions"
+KNOWN_LLM_HOSTS = {"api.groq.com", "openrouter.ai", OPENAI_HOST}
 DEFAULT_MAX_REVIEWS = 20
 
 
@@ -45,14 +47,19 @@ def parse_llm_decision(value, model=""):
     }
 
 
-class OpenAICompatibleEventReviewer:
-    """Small JSON-only comparison using an already configured LLM account."""
+class OpenAICompatibleClient:
+    """JSON-only chat calls to OpenAI or another approved compatible host."""
 
     def __init__(self, api_key=None, endpoint=None, model=None, session=None):
-        self.api_key = (api_key or os.environ.get("WATCHLIST_NEWS_LLM_API_KEY") or "").strip()
-        self.endpoint = (
-            endpoint or os.environ.get("WATCHLIST_NEWS_LLM_ENDPOINT") or ""
-        ).strip()
+        key = (api_key or os.environ.get("WATCHLIST_NEWS_LLM_API_KEY") or "").strip()
+        url = (endpoint or os.environ.get("WATCHLIST_NEWS_LLM_ENDPOINT") or "").strip()
+        if not key:
+            # OPENAI_API_KEY is only ever sent to OpenAI itself.
+            fallback = (os.environ.get("OPENAI_API_KEY") or "").strip()
+            if fallback and (not url or urlparse(url).hostname == OPENAI_HOST):
+                key, url = fallback, url or OPENAI_ENDPOINT
+        self.api_key = key
+        self.endpoint = url
         self.model = (model or os.environ.get("WATCHLIST_NEWS_LLM_MODEL") or "").strip()
         self.session = session or requests.Session()
 
@@ -61,6 +68,41 @@ class OpenAICompatibleEventReviewer:
             return False
         parsed = urlparse(self.endpoint)
         return parsed.scheme == "https" and parsed.hostname in KNOWN_LLM_HOSTS
+
+    def complete(self, system, prompt, max_tokens, timeout=30):
+        """Send one request and return the model's raw JSON text."""
+        if not self.configured():
+            raise RuntimeError("Watchlist-news LLM is not configured")
+        payload = {
+            "model": self.model,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": json.dumps(prompt, default=str)},
+            ],
+        }
+        if urlparse(self.endpoint).hostname == OPENAI_HOST:
+            # Newer OpenAI models reject max_tokens and a custom temperature.
+            # Their limit also covers hidden reasoning, so leave it headroom.
+            payload["max_completion_tokens"] = max(max_tokens, 4000)
+        else:
+            payload.update(temperature=0, max_tokens=max_tokens)
+        response = self.session.post(
+            self.endpoint,
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "MarketTideNewsBot/1.0",
+            },
+            json=payload,
+            timeout=(5, timeout),
+        )
+        response.raise_for_status()
+        return response.json()["choices"][0]["message"]["content"]
+
+
+class OpenAICompatibleEventReviewer(OpenAICompatibleClient):
+    """Small JSON-only comparison using an already configured LLM account."""
 
     def review(self, pair):
         if not self.configured():
@@ -78,31 +120,11 @@ class OpenAICompatibleEventReviewer:
             "article_a": left,
             "article_b": right,
         }
-        response = self.session.post(
-            self.endpoint,
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-                "User-Agent": "MarketTideNewsBot/1.0",
-            },
-            json={
-                "model": self.model,
-                "temperature": 0,
-                "max_tokens": 180,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": "You compare news metadata. Never infer facts not present in the input.",
-                    },
-                    {"role": "user", "content": json.dumps(prompt, default=str)},
-                ],
-            },
-            timeout=(5, 30),
+        content = self.complete(
+            "You compare news metadata. Never infer facts not present in the input.",
+            prompt,
+            max_tokens=180,
         )
-        response.raise_for_status()
-        body = response.json()
-        content = body["choices"][0]["message"]["content"]
         return parse_llm_decision(content, model=self.model)
 
 
@@ -140,7 +162,8 @@ def process_pending_reviews(reviewer=None, maximum=None, services=None):
     return counts
 
 
-def run_ingestion(sources, companies, now=None, reviewer=None, services=None):
+def run_ingestion(sources, companies, now=None, reviewer=None, services=None,
+                  relevance_filter=None):
     """Fetch once, persist, review uncertain pairs and record a health summary."""
     from watchlist_news_free_sources import discover_from_free_feeds
 
@@ -165,6 +188,7 @@ def run_ingestion(sources, companies, now=None, reviewer=None, services=None):
         now - dt.timedelta(days=7),
         now,
         caches=services["loadCaches"](),
+        relevance_filter=relevance_filter,
     )
     services["saveDiscovery"](result, now=now)
     services["saveCaches"](result.get("sourceCaches") or {}, now=now)
@@ -177,6 +201,7 @@ def run_ingestion(sources, companies, now=None, reviewer=None, services=None):
         "pendingReviewCount": len(result.get("reviewPairs") or []),
         "sourceErrors": result.get("sourceErrors") or [],
         "llm": review,
+        "relevance": result.get("relevance") or {"skipped": True},
     }
     services["recordRun"](summary, now=now)
     return summary

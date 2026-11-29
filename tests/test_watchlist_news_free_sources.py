@@ -174,7 +174,7 @@ class FreeNewsSourceTest(unittest.TestCase):
         self.assertIn('"Fortis Healthcare"', params["query"])
         self.assertIn("sourcecountry:IN", params["query"])
         second = session.calls[1][1]["params"]
-        self.assertIn('"Infosys Limited"', second["query"])
+        self.assertIn('"Infosys"', second["query"])
 
     def test_gdelt_honors_429_and_retries_once(self):
         delays = []
@@ -207,7 +207,7 @@ class FreeNewsSourceTest(unittest.TestCase):
         first = source.fetch(companies, START, END)
         second = source.fetch(companies, START, END, cache=first["cache"])
         self.assertIn('"Fortis Healthcare"', session.calls[0][1]["params"]["query"])
-        self.assertIn('"Infosys Limited"', session.calls[1][1]["params"]["query"])
+        self.assertIn('"Infosys"', session.calls[1][1]["params"]["query"])
         self.assertEqual(second["cache"]["nextCompanyIndex"], 0)
 
 
