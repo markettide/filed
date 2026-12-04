@@ -34,3 +34,7 @@ bse_scrips.json
 # Leading slash: without it this also swallows web/app/brief, the route that
 # serves them.
 /brief/
+
+# RSS fallback caches (feeds.py)
+.feed_memory/
+nse_scrips.json

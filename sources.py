@@ -308,22 +308,9 @@ def merge(items):
     return list(seen.values())
 
 
-# The RSS feeds are deliberately not read here.
-#
-# They were, briefly, on 3 September - as a safety net for anything the JSON
-# APIs failed to hand over. It worked, and it was the wrong answer. The feeds
-# carry the whole of both exchanges, including debt instruments, mutual fund
-# NAVs and unlisted private companies, and they carry no category at all, so
-# every addition arrived as an uncategorised row for the rules to guess at.
-# Company names came through as "VPIL-18%-RESET RATE-27-04-". It cluttered the
-# dashboard and Ishan asked for it out.
-#
-# The faults it was insuring against are fixed where they belong instead:
-# fetch_nse asks for all five of NSE's lists, and _fetch_bse_day retries a
-# failed page rather than abandoning the rest of the day.
-#
-# tools/reconcile_feeds.py still reads them, to report anything the APIs did
-# not return. Nothing it sees reaches the site.
+# The RSS feeds are not read here. When an API returns nothing, pipeline.py
+# falls back to feeds.py, which reads the feeds and keeps them to listed
+# companies. tools/reconcile_feeds.py still compares feeds and APIs.
 
 
 # ---------------------------------------------------------------- SME or main
