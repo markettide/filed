@@ -14,6 +14,7 @@ import os
 import re
 import threading
 
+import feeds
 import providers
 import numfmt
 import rules
@@ -72,6 +73,26 @@ def fetch_and_score(start, end, min_score, log=print):
     log("Fetching NSE...")
     nse = sources.fetch_nse(start, end, log=log)
 
+    # When an exchange's API hands back nothing at all, its official RSS feed
+    # stands in. Since 3 December 2026 both APIs refuse scripted requests with
+    # an Akamai 403; the feeds still answer. See feeds.py for how the feed
+    # rows are kept to listed companies and given categories and symbols.
+    via_feed = []
+    if not nse:
+        log("NSE API returned nothing - reading NSE's RSS feed instead.")
+        nse = feeds.fetch_nse_feed(start, log=log) if start == end else []
+        via_feed.append("NSE")
+    if not bse:
+        log("BSE API returned nothing - reading BSE's RSS feed instead.")
+        bse = feeds.fetch_bse_feed(start, log=log) if start == end else []
+        via_feed.append("BSE")
+    if "BSE" in via_feed:
+        borrowed, guessed = feeds.borrow_categories(bse, nse)
+        log(f"  BSE feed categories: {borrowed} from the NSE filing, "
+            f"{guessed} from the subject, "
+            f"{len(bse) - borrowed - guessed} left to the headline")
+    feeds.strip_private(bse + nse)
+
     raw = bse + nse
 
     # Which board each company is listed on - SME or main - so the two can be
@@ -80,23 +101,13 @@ def fetch_and_score(start, end, min_score, log=print):
     # bsesme.com. See sources.tag_boards.
     sources.tag_boards(raw, log=log)
 
-    # The RSS feeds are NOT read here, deliberately.
+    # The RSS feeds are read above ONLY when an API returns nothing.
     #
-    # They were, for a few hours on 3 September, as a safety net for anything
-    # the APIs failed to return. It worked and it was a mistake. The feeds
-    # carry the whole of both exchanges - debt instruments, mutual fund NAVs,
-    # commercial paper redemptions, unlisted private companies - and they carry
-    # no category at all, so every one of those 228 daily additions arrived as
-    # an uncategorised row for the rules to guess at. Company names came
-    # through as things like "VPIL-18%-RESET RATE-27-04-". It cluttered the
-    # dashboard for no gain, and Ishan asked for it out.
-    #
-    # The two coverage faults it was meant to insure against are fixed at the
-    # source instead, which is the better place: NSE is asked for all five of
-    # its lists, and BSE retries a failed page rather than abandoning the day.
-    #
-    # The feeds are still read by tools/reconcile_feeds.py, which only reports.
-    # Nothing it sees reaches the site.
+    # On 3 September they were read alongside the APIs as a safety net, and
+    # taken out: they carry debt, fund units and unlisted issuers with no
+    # category, and cluttered the dashboard. feeds.py now keeps them to listed
+    # companies and gives every row a category, and they are still never
+    # mixed in with a working API. tools/reconcile_feeds.py compares the two.
     log(f"Total filings pulled: {len(raw)}")
 
     kept = []

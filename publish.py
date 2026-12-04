@@ -32,6 +32,7 @@ import sys
 import requests
 
 import dedupe
+import feeds
 import mcap
 import rules
 import triage
@@ -254,6 +255,16 @@ def main():
     url = token = None
     if not args.dry_run and not mongo_configured():
         sys.exit("No storage configured. Set MONGODB_URI.")
+
+    # Everything the RSS fallback has seen today is kept in the database, so a
+    # feed that rolls over - or BSE's, which has been seen empty in the
+    # evening - cannot shrink the day. A dry run reads it but keeps nothing.
+    if mongo_configured():
+        feeds.set_memory(
+            lambda key: redis(url, token, ["GET", key]),
+            (lambda key, text: None) if args.dry_run else
+            (lambda key, text: redis(url, token, ["SET", key, text,
+                                                  "EX", str(3 * 86400)])))
 
     provider_list = load_providers()
     print(f"Reading PDFs on {args.read_workers or max(1, args.workers) * 3} threads, summarising on {args.workers}")
