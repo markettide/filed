@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 import requests
 
-from watchlist_news_free_sources import search_name
 from watchlist_news_phase2 import (
     OPENAI_ENDPOINT, OpenAICompatibleClient, OpenAICompatibleEventReviewer,
     parse_llm_decision)
@@ -116,10 +115,6 @@ class OpenAITest(unittest.TestCase):
     def test_off_by_default(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertIsNone(build_relevance_filter())
-
-    def test_search_name_drops_only_legal_suffix(self):
-        self.assertEqual(search_name("Cipla Limited"), "Cipla")
-        self.assertEqual(search_name("Reliance Industries Ltd."), "Reliance Industries")
 
 
 if __name__ == "__main__":

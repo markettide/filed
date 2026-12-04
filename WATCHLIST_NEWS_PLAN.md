@@ -34,8 +34,8 @@ publisher link should be displayed. Full publisher articles must not be copied.
 
 Phase 2 is protected by two switches: the GitHub repository variable
 `WATCHLIST_NEWS_ENABLED` must equal `1`, and every feed must be separately
-approved and enabled in `watchlist_news_sources.json`. GDELT is the only
-enabled provider for the private trial. Pushing the code alone does not start
+approved and enabled in `watchlist_news_sources.json`. OpenAI web search is the only
+enabled provider. Pushing the code alone does not start
 collection because the repository switch remains off.
 
 LLM review is disabled by default for the zero-cost private trial. It can later
@@ -73,21 +73,15 @@ The GNews adapter remains optional and disabled. A paid aggregation provider
 will be considered only after free-source coverage has been measured and a
 material gap has been demonstrated.
 
-### First approved source: GDELT
+### Current source: OpenAI web search
 
-GDELT DOC 2.0 is enabled in the source registry for private testing. GDELT's
-official terms allow unlimited commercial use without a fee, with attribution
-and a link to The GDELT Project. Market Tide stores only GDELT discovery
-metadata (headline, publisher domain, timestamp, image URL and original link),
-never downloads the publisher article, and records the required attribution.
+GDELT was removed in December 2026: most requests were rejected with "Too Many
+Requests" and successful ones rarely matched a watchlist company.
 
-Companies are queried separately so a high-volume name cannot hide results for
-the other watchlist entries. Initial discovery is restricted to India-originating
-publishers, with 25 results and one company per hourly run. A persisted cursor
-rotates through the unique watchlist companies; a five-company watchlist is
-therefore fully refreshed within five hours while making only one GDELT request
-per run. The collector honors GDELT's `Retry-After` response and retries a
-throttled request once. The scheduled job
-remains globally disabled until private testing is
-explicitly activated through `WATCHLIST_NEWS_ENABLED=1`.
-
+News is now found with OpenAI's web search tool (Responses API), five companies
+per request and up to ten requests per run, rotating through the watchlist with a
+saved cursor. Only links that OpenAI cited or consulted in its search are kept,
+so a made-up link is never stored. Only the headline, publisher, date and link
+are stored; the model's own wording is not. OpenAI requires shown web results to
+carry prominent, clickable citations. Each search call costs about $0.01 plus
+tokens. Rights to display a publisher's headline are not settled by this.

@@ -12,7 +12,8 @@ import time
 from pathlib import Path
 
 from watchlist_news import company_key
-from watchlist_news_free_sources import FeedPolicy, GDELTSource, PermittedFeedSource
+from watchlist_news_free_sources import FeedPolicy, PermittedFeedSource
+from watchlist_news_openai_search import OpenAISearchSource
 from watchlist_news_phase2 import OpenAICompatibleEventReviewer, run_ingestion
 from watchlist_news_relevance import build_relevance_filter
 from watchlist_news_store import _db
@@ -27,15 +28,12 @@ def load_sources(path=None):
     ))
     raw = json.loads(path.read_text(encoding="utf-8"))
     output = []
-    gdelt = (raw.get("providers") or {}).get("gdelt") or {}
-    if gdelt.get("enabled") is True:
-        if gdelt.get("commercialUseAllowed") is not True or not gdelt.get("termsUrl"):
-            raise ValueError("GDELT requires a recorded terms URL and commercial-use approval")
-        output.append(GDELTSource(
-            maximum=gdelt.get("maximumPerCompany") or 25,
-            max_batches=gdelt.get("maxBatches") or 10,
-            source_country=gdelt.get("sourceCountry") or "IN",
-            request_interval_seconds=gdelt.get("requestIntervalSeconds") or 6.0,
+    search = (raw.get("providers") or {}).get("openaiSearch") or {}
+    if search.get("enabled") is True:
+        output.append(OpenAISearchSource(
+            companies_per_request=search.get("companiesPerRequest") or 5,
+            max_requests=search.get("maxRequestsPerRun") or 10,
+            country=search.get("country") or "IN",
         ))
     for row in raw.get("sources") or []:
         policy = FeedPolicy(

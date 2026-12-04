@@ -101,22 +101,19 @@ class Phase2Test(unittest.TestCase):
             path.write_text(json.dumps({"sources": []}), encoding="utf-8")
             self.assertEqual(load_sources(path), [])
 
-    def test_approved_gdelt_registry_loads_free_provider(self):
+    def test_registry_loads_openai_search_provider(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sources.json"
             path.write_text(json.dumps({
                 "providers": {
-                    "gdelt": {
-                        "enabled": True,
-                        "commercialUseAllowed": True,
-                        "termsUrl": "https://www.gdeltproject.org/about.html",
-                    }
+                    "openaiSearch": {"enabled": True, "maxRequestsPerRun": 3}
                 },
                 "sources": [],
             }), encoding="utf-8")
             sources = load_sources(path)
         self.assertEqual(len(sources), 1)
-        self.assertEqual(sources[0].source_id, "gdelt")
+        self.assertEqual(sources[0].source_id, "openai_search")
+        self.assertEqual(sources[0].max_requests, 3)
 
     def test_company_discovery_deduplicates_across_storage_shapes(self):
         class Collection:
