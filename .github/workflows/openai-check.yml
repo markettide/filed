@@ -1,6 +1,6 @@
 name: Check the OpenAI news key
 
-# Manual only. Calls OpenAI with three made-up headlines; no GDELT, no database.
+# Manual only. Calls OpenAI with three made-up headlines; no news search, no database.
 on:
   workflow_dispatch:
 
