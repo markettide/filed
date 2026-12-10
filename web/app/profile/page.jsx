@@ -188,7 +188,7 @@ export default function ProfilePage() {
                     only lets them pay in the last 30 days of the plan. */}
                 {access?.paidActive && (
                   <a
-                    className={`btn-lg ${access.renewalOpen ? "btn-grad" : "btn-ghost"} profile-card-action profile-renew`}
+                    className="btn-lg btn-grad profile-card-action profile-renew"
                     href="/pricing#renew"
                   >
                     {access.renewalOpen
