@@ -73,7 +73,7 @@ export default function Terms() {
       <p>
         Each account may use one card-free seven-day Premium trial. It does not
         renew or turn into a charge. After the trial, Premium is ₹399 for three
-        months or ₹999 for one year, paid once in advance. Prices are in Indian rupees. Payments are
+        months, paid once in advance. Prices are in Indian rupees. Payments are
         handled by Cashfree; we never see or store your card details.
       </p>
       <p>
@@ -83,7 +83,7 @@ export default function Terms() {
 
       <h2>7. Cancelling and refunds</h2>
       <p>
-        You may leave at any time. The Premium fee (three months or one year) is{" "}
+        You may leave at any time. The three-month Premium fee is{" "}
         <strong>non-refundable</strong> once you have joined, except where you
         were charged twice, a payment succeeded but access was not provided, or
         we stop running the service during your paid term.

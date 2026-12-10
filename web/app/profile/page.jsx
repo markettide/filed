@@ -184,12 +184,19 @@ export default function ProfilePage() {
                 )}
                 {hasPremiumAccess && <a className="btn-lg btn-ghost profile-card-action" href="/dashboard">Open Premium dashboard</a>}
                 {/* Only members with an active paid plan can renew. */}
-                {access?.paidActive && <a className="btn-lg btn-grad profile-card-action profile-renew" href="/pricing#renew">Renew Premium</a>}
+                {access?.paidActive && access.renewalOpen && (
+                  <a className="btn-lg btn-grad profile-card-action profile-renew" href="/pricing#renew">Renew Premium — ₹{PLANS.premium.price}</a>
+                )}
                 <small>{access?.paidActive && access.paidEndsAt
                   ? `Paid access is active until ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.paidEndsAt))}.`
+                    + (access.renewalOpen
+                      ? " You can renew now; the new three months start when this plan ends."
+                      : access.renewalOpensAt
+                        ? ` Renewal opens on ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.renewalOpensAt))}.`
+                        : "")
                   : isTrial && access.trialEndsAt
                     ? `Your trial ends on ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.trialEndsAt))}. No automatic charge.`
-                    : `Premium is a one-time payment: ₹${PLANS.premium.price} for ${PLANS.premium.months} months or ₹${PLANS.premium.yearlyPrice} for a year.`}</small>
+                    : `Premium is a one-time payment of ₹${PLANS.premium.price} for ${PLANS.premium.months} months.`}</small>
               </section>
 
               <section className="profile-card newsletter-status-card">

@@ -124,8 +124,9 @@ export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
   }
 
   const paid = Boolean(access?.paidActive);
+  // Paid members can renew only in the last 30 days of their plan.
+  const renewLocked = paid && !access?.renewalOpen;
 
-  // Renewal is offered only to members whose paid plan is active.
   const buttonText = busy
     ? access?.trialAvailable ? "Starting your trial…" : "Opening secure checkout…"
     : !user
@@ -133,7 +134,9 @@ export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
       : accessLoading || !access
         ? "Checking your access…"
         : paid
-          ? `Renew for ${plan.label} — ₹${plan.price}`
+          ? renewLocked
+            ? `Renew opens ${formatDate(access.renewalOpensAt)}`
+            : `Renew for ${plan.label} — ₹${plan.price}`
           : access.trialAvailable
             ? "Start free 7-day trial"
             : access.trialActive
@@ -145,7 +148,7 @@ export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
       <button
         className="btn-lg btn-grad plan-action checkout-button"
         type="button"
-        disabled={checking || busy || !ready || Boolean(user && accessLoading)}
+        disabled={checking || busy || !ready || Boolean(user && accessLoading) || renewLocked}
         onClick={primaryAction}
       >
         {buttonText}
@@ -175,7 +178,9 @@ export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
       {notice && <p className={`checkout-notice ${notice.type}`} role="status">{notice.text}</p>}
       <p className="plan-fine">
         {paid
-          ? `Your plan is active until ${formatDate(access.paidEndsAt)}. Renewing adds ${plan.label} after that date.`
+          ? renewLocked
+            ? `Your plan is active until ${formatDate(access.paidEndsAt)}. You can renew once, in the last 30 days of your plan.`
+            : `Your plan is active until ${formatDate(access.paidEndsAt)}. Renewing adds ${plan.label} after that date.`
           : access?.trialActive
             ? `Free trial active until ${formatDate(access.trialEndsAt)}. Pay now only if you want paid access to begin immediately.`
             : access?.trialAvailable

@@ -326,7 +326,7 @@ export default function Join() {
             <h2>Included with Premium</h2>
             <p className="closing">
               The full research workspace and private investor community, together
-              for ₹{PLANS.premium.price} for {PLANS.premium.months} months or ₹{PLANS.premium.yearlyPrice} for a year.
+              for ₹{PLANS.premium.price} every {PLANS.premium.months} months.
             </p>
             <div className="nots"
                  style={{ maxWidth: 260, margin: "24px auto", textAlign: "left" }}>

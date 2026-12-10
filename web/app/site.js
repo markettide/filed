@@ -33,7 +33,6 @@ export const PLANS = {
     // Mirrors lib/plans.js, which the checkout and server use.
     price: 399,
     months: 3,
-    yearlyPrice: 999,
     description: "The complete Market Tide research workflow.",
   },
 };

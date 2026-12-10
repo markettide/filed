@@ -104,7 +104,7 @@ export function trialReminderMessage(profile, stage) {
         `${greetingText}\n\nThis is a quick reminder that today is the final day of your 7-day Market Tide Premium trial.\n\nStarting tomorrow, you will no longer have access to:\n\n`
         + bullets.map((item) => `• ${item}`).join("\n")
         + "\n\nYour free Market Tide account will remain active. You can continue receiving the morning newsletter and keep up to five companies in your Watchlist.\n\n"
-        + "To continue using every Premium feature without interruption, upgrade for ₹399 for three months or ₹999 for a year. It is a one-time payment with no automatic renewal.\n\n"
+        + "To continue using every Premium feature without interruption, upgrade for ₹399 for three months. It is a one-time payment with no automatic renewal.\n\n"
         + `Keep your Premium access: ${PRICING_URL}\n\nContinue following the companies that matter to you without spending hours reading exchange filings.\n\n${commonFooter}`,
       html: emailShell({
         greeting: greetingHtml,
@@ -112,7 +112,7 @@ export function trialReminderMessage(profile, stage) {
         body: "<p>Starting tomorrow, you will no longer have access to:</p>",
         bullets,
         cta: "Keep your Premium access",
-        closing: "Your free morning newsletter and first five Watchlist companies will remain active.<br><br>Continue every Premium feature without interruption for <strong>₹399 for three months</strong> or ₹999 for a year, with no automatic renewal.",
+        closing: "Your free morning newsletter and first five Watchlist companies will remain active.<br><br>Continue every Premium feature without interruption for <strong>₹399 for three months</strong>, with no automatic renewal.",
       }),
     };
   }
@@ -133,7 +133,7 @@ export function trialReminderMessage(profile, stage) {
         `${greetingText}\n\nYour 7-day Market Tide Premium trial has now ended.\n\nDuring your trial, you had access to:\n\n`
         + bullets.map((item) => `• ${item}`).join("\n")
         + "\n\nYour free account remains active. You can continue receiving the morning newsletter and keep up to five companies in your Watchlist. Telegram alerts and the other Premium features are now unavailable.\n\n"
-        + "Continue with Market Tide Premium for ₹399 for three months or ₹999 for a year, with no automatic renewal.\n\n"
+        + "Continue with Market Tide Premium for ₹399 for three months, with no automatic renewal.\n\n"
         + `Restore Premium access: ${PRICING_URL}\n\nStay informed without spending hours reading exchange filings.\n\n${commonFooter}`,
       html: emailShell({
         greeting: greetingHtml,
@@ -141,7 +141,7 @@ export function trialReminderMessage(profile, stage) {
         body: "<p>During your trial, you had access to:</p>",
         bullets,
         cta: "Restore Premium access",
-        closing: "<strong>Continue for ₹399 for three months</strong> or ₹999 for a year, with no automatic renewal. Your free morning newsletter and first five Watchlist companies remain active.",
+        closing: "<strong>Continue for ₹399 for three months</strong>, with no automatic renewal. Your free morning newsletter and first five Watchlist companies remain active.",
       }),
     };
   }
@@ -161,7 +161,7 @@ export function trialReminderMessage(profile, stage) {
       text:
         `${greetingText}\n\nIt has been one week since your Market Tide Premium trial ended.\n\nImportant company announcements continue to arrive every day, but your Premium dashboard and Telegram filing alerts are currently inactive.\n\nWith Market Tide Premium, you can once again:\n\n`
         + bullets.map((item) => `• ${item}`).join("\n")
-        + "\n\nPremium costs ₹399 for three months, or ₹999 for a full year. It is a one-time payment with no automatic renewal—under ₹3 a day on the yearly plan.\n\n"
+        + "\n\nPremium costs ₹399 for three months. It is a one-time payment with no automatic renewal—under ₹5 per day.\n\n"
         + `Reactivate Market Tide Premium: ${PRICING_URL}\n\nYour free newsletter and five-company Watchlist will continue even if you decide not to upgrade.\n\n${commonFooter}`,
       html: emailShell({
         greeting: greetingHtml,
@@ -169,7 +169,7 @@ export function trialReminderMessage(profile, stage) {
         body: "<p>Important company announcements continue to arrive every day, but your Premium dashboard and Telegram filing alerts are currently inactive.</p><p>With Market Tide Premium, you can once again:</p>",
         bullets,
         cta: "Reactivate Market Tide Premium",
-        closing: "<strong>Premium is ₹399 for three months or ₹999 for a year</strong>—a one-time payment with no automatic renewal. Your free newsletter and five-company Watchlist will continue if you do not upgrade.",
+        closing: "<strong>Premium is ₹399 for three months</strong>—a one-time payment with no automatic renewal. Your free newsletter and five-company Watchlist will continue if you do not upgrade.",
       }),
     };
   }

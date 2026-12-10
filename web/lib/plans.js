@@ -1,13 +1,14 @@
 /**
- * The paid Premium plans. One place for prices, so the checkout, the server,
- * the order records and every page that quotes a price agree.
+ * The paid Premium plan, and when a paid member may renew it. One place for
+ * the price and the rules, so the checkout, the server and every page agree.
  *
  * Safe to import from client components: no Node APIs here.
  *
- * Orders created before December 2026 were ₹299 for three months under the
- * plan id "premium_3_months". They keep the terms they were bought on: an
- * order's months come from its stored planId, and its amount is checked
- * against the amount stored on the order, never against today's price.
+ * There is one plan: ₹399 for three months, for new and paid members alike.
+ * Orders created before December 2026 were ₹299 under the same plan id. They
+ * keep the terms they were bought on: an order's months come from the order,
+ * and its amount is checked against the amount stored on the order, never
+ * against today's price.
  */
 
 export const PAID_PLANS = {
@@ -18,30 +19,42 @@ export const PAID_PLANS = {
     months: 3,
     note: "Market Tide Premium access for three months",
   },
-  premium_12_months: {
-    id: "premium_12_months",
-    label: "1 year",
-    price: 999,
-    months: 12,
-    note: "Market Tide Premium access for one year",
-  },
 };
 
 export const DEFAULT_PLAN_ID = "premium_3_months";
-export const PLAN_LIST = [PAID_PLANS.premium_3_months, PAID_PLANS.premium_12_months];
 
 /** The plan for an id from a request, or null if it is not one we sell. */
 export function planById(id) {
   return Object.prototype.hasOwnProperty.call(PAID_PLANS, id) ? PAID_PLANS[id] : null;
 }
 
-/** How many months a stored order grants. Older orders without a planId were three months. */
+/** How many months a stored order grants. Older orders without months were three. */
 export function monthsForOrder(order) {
   const stored = Number(order?.months);
   if (Number.isInteger(stored) && stored > 0) return stored;
   return planById(order?.planId)?.months || 3;
 }
 
-/** What the yearly plan saves against four three-month purchases. */
-export const YEARLY_SAVING =
-  PAID_PLANS.premium_3_months.price * 4 - PAID_PLANS.premium_12_months.price;
+/**
+ * A paid member may renew only in the last RENEWAL_WINDOW_DAYS of their plan.
+ *
+ * This also means one renewal per period: renewing adds three months after
+ * the current end date, which puts the end more than 30 days away again, so
+ * Renew stays closed until the member is near the new end date.
+ */
+export const RENEWAL_WINDOW_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The moment Renew opens for a plan ending at paidEndsAt, or null. */
+export function renewalOpensAt(paidEndsAt) {
+  const end = paidEndsAt ? new Date(paidEndsAt) : null;
+  if (!end || Number.isNaN(end.valueOf())) return null;
+  return new Date(end.getTime() - RENEWAL_WINDOW_DAYS * DAY_MS);
+}
+
+/** Whether a member whose paid plan ends at paidEndsAt may renew now. */
+export function renewalOpen(paidEndsAt, now = new Date()) {
+  const opens = renewalOpensAt(paidEndsAt);
+  const end = paidEndsAt ? new Date(paidEndsAt) : null;
+  return Boolean(opens && end > now && now >= opens);
+}

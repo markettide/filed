@@ -1,6 +1,7 @@
 import { createCashfreeOrder, cashfreeConfigured, cashfreeMode } from "../../../../lib/cashfree";
 import {
   createPendingOrder,
+  hasOpenRenewalOrder,
   markOrderCreated,
   markOrderCreationFailed,
   newOrderId,
@@ -66,9 +67,33 @@ export async function POST(request) {
 
     const profile = await findByEmail(email);
     const access = accessForProfile(profile);
-    // An active paid member may renew early. The new period starts when the
-    // current one ends (see activatePaidOrder), so no paid day is lost.
+    // An active paid member may renew only in the last 30 days of the plan.
+    // The new period starts when the current one ends (activatePaidOrder), so
+    // no paid day is lost, and renewing pushes the end date beyond 30 days
+    // again, so a member can renew once per period.
     const renewal = access.paidActive;
+    if (renewal && !access.renewalOpen) {
+      return Response.json(
+        {
+          code: "renewal_not_open",
+          error: "Renewal opens 30 days before your plan ends.",
+          access,
+        },
+        { status: 409 }
+      );
+    }
+    // A second renewal checkout (another tab, a double click) while one is
+    // still open would let both be paid. Only one at a time.
+    if (renewal && await hasOpenRenewalOrder(email)) {
+      return Response.json(
+        {
+          code: "renewal_in_progress",
+          error: "A renewal payment is already in progress. Finish it, or try again in 30 minutes.",
+          access,
+        },
+        { status: 409 }
+      );
+    }
     if (access.trialAvailable) {
       return Response.json(
         { code: "trial_required", error: "Start your free seven-day trial before purchasing Premium.", access },

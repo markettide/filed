@@ -59,6 +59,23 @@ export async function createPendingOrder({ orderId, email, phone, plan = PAID_PL
   });
 }
 
+/**
+ * A renewal checkout for this email that could still be paid: created in the
+ * last 30 minutes and not failed or expired. Cashfree payment sessions for
+ * these orders are short-lived, so after 30 minutes a new one may start.
+ */
+export async function hasOpenRenewalOrder(email, now = new Date()) {
+  const { orders } = await collections();
+  const since = new Date(now.getTime() - 30 * 60 * 1000);
+  const open = await orders.findOne({
+    email,
+    renewal: true,
+    createdAt: { $gte: since },
+    status: { $in: ["CREATING", "ACTIVE"] },
+  }, { projection: { _id: 1 } });
+  return Boolean(open);
+}
+
 export async function markOrderCreated(orderId, cashfreeOrder) {
   const { orders } = await collections();
   await orders.updateOne(

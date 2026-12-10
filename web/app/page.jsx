@@ -305,7 +305,7 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="plan-grid plan-grid--home plan-grid--three">
+          <div className="plan-grid plan-grid--home">
             <article className="plan-card">
               <div className="plan-card-head">
                 <div><span className="plan-eyebrow">Newsletter only</span><h2>{PLANS.free.name}</h2></div>
@@ -324,7 +324,7 @@ export default function Landing() {
             <article className="plan-card plan-card--featured">
               <div className="plan-ribbon">7-day free trial</div>
               <div className="plan-card-head">
-                <div><span className="plan-eyebrow">Premium</span><h2>3 months</h2></div>
+                <div><span className="plan-eyebrow">Complete access</span><h2>{PLANS.premium.name}</h2></div>
                 <div className="plan-price"><b>₹{PLANS.premium.price}</b><span>/ {PLANS.premium.months} months</span></div>
               </div>
               <p>Everything needed to research important NSE and BSE filings efficiently.</p>
@@ -340,27 +340,6 @@ export default function Landing() {
               </ul>
               <a className="btn-lg btn-grad plan-action" href="/pricing">See everything included</a>
             </article>
-
-            <article className="plan-card plan-card--featured plan-card--yearly">
-              <div className="plan-ribbon plan-ribbon--value">Best value</div>
-              <div className="plan-card-head">
-                <div><span className="plan-eyebrow">Premium</span><h2>1 year</h2></div>
-                <div className="plan-price"><b>₹{PLANS.premium.yearlyPrice}</b><span>/ year</span></div>
-              </div>
-              <p>Everything in Premium for twelve months, in one payment. Save ₹{PLANS.premium.price * 4 - PLANS.premium.yearlyPrice} compared with four 3-month plans.</p>
-              <ul className="plan-list">
-                <li>Full announcement dashboard</li>
-                <li>50-company watchlist with Telegram alerts</li>
-                <li>Insider trading tracker</li>
-                <li>Bulk and block deal tracker</li>
-                <li>Summaries, key numbers and original PDFs</li>
-                <li>Seven-day history, filters and Excel export</li>
-                <li>Private investor community</li>
-                <li>Free newsletter included</li>
-                <li>Twelve months of access in one payment</li>
-              </ul>
-              <a className="btn-lg btn-grad plan-action" href="/pricing">Choose the yearly plan</a>
-            </article>
           </div>
         </section>
 
@@ -371,7 +350,7 @@ export default function Landing() {
             <p>
               Keep receiving the newsletter for free, or try the complete
               workspace for seven days. After the trial, Premium is ₹{PLANS.premium.price}
-              for {PLANS.premium.months} months or ₹{PLANS.premium.yearlyPrice} for a year, with no automatic renewal.
+              for {PLANS.premium.months} months with no automatic renewal.
             </p>
             <div className="mk-ctas">
               <a className="btn-lg btn-grad" href="/pricing">
