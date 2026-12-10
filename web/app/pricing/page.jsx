@@ -2,6 +2,7 @@ import Nav from "../Nav";
 import MkFooter from "../MkFooter";
 import { PLANS } from "../site";
 import CashfreeCheckout from "./CashfreeCheckout";
+import { PAID_PLANS } from "../../lib/plans";
 
 export const metadata = {
   title: "Pricing — Market Tide",
@@ -38,7 +39,7 @@ export default function PricingPage() {
           <span className="launch-pill">Seven days free · No card required</span>
         </section>
 
-        <section className="plan-grid" aria-label="Market Tide plans">
+        <section className="plan-grid" id="renew" aria-label="Market Tide plans">
           <article className="plan-card">
             <div className="plan-card-head">
               <div>
@@ -68,15 +69,16 @@ export default function PricingPage() {
                 <span className="plan-eyebrow">Complete access</span>
                 <h2>{PLANS.premium.name}</h2>
               </div>
-              <div className="plan-price"><b>₹{PLANS.premium.price}</b><span>/ {PLANS.premium.months} months</span></div>
+              <div className="plan-price"><b>₹{PAID_PLANS.premium_3_months.price}</b><span>/ 3 months</span></div>
             </div>
             <p>{PLANS.premium.description}</p>
             <ul className="plan-list">
               <li>Seven-day free trial — no card required</li>
               {premiumFeatures.map((feature) => <li key={feature}>{feature}</li>)}
             </ul>
-            <CashfreeCheckout />
+            <CashfreeCheckout planId="premium_3_months" />
           </article>
+
         </section>
 
         <section className="plan-compare">
@@ -117,9 +119,10 @@ export default function PricingPage() {
           <div className="faq-grid">
             <article><h3>Can I stay on Free?</h3><p>Yes. The email newsletter and a five-company Watchlist stay free, with no card required.</p></article>
             <article><h3>How does the free trial work?</h3><p>Each account can try all Premium tools free for seven days. No card is needed, and you will not be charged when it ends.</p></article>
-            <article><h3>Is this automatic renewal?</h3><p>No. ₹299 is a one-time payment that provides three months of Premium access.</p></article>
+            <article><h3>Is this automatic renewal?</h3><p>No. Premium is a one-time payment of ₹399 for three months. Nothing is charged again unless you choose to renew.</p></article>
+            <article><h3>How do I renew?</h3><p>Renew opens in the last 30 days of your paid plan, on this page and in your profile. Renewing adds three months after your current plan ends, so you never lose paid days. You can renew once per plan period.</p></article>
             <article><h3>What happens after seven days?</h3><p>Your free newsletter continues, your watchlist keeps its first five companies, and Telegram disconnects. Choose Premium whenever you are ready to follow up to 50 and reconnect alerts.</p></article>
-            <article><h3>Can I pay before my trial ends?</h3><p>Yes. While your trial is active, choose Buy Premium now. Your paid three-month access begins as soon as Cashfree verifies the payment.</p></article>
+            <article><h3>Can I pay before my trial ends?</h3><p>Yes. While your trial is active, choose Buy Premium now. Your paid access begins as soon as Cashfree verifies the payment.</p></article>
             <article><h3>When does paid Premium begin?</h3><p>Paid access begins only after Cashfree securely confirms that your payment succeeded.</p></article>
             <article><h3>Is this investment advice?</h3><p>No. Market Tide summarises public filings. Always read the original filing before acting.</p></article>
           </div>

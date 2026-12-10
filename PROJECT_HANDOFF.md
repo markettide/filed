@@ -264,7 +264,7 @@ All paths in the following tables are repository-relative, so they remain useful
 - `mt_session` is a signed session cookie, normally valid for 30 days. Changing `SESSION_VERSION` invalidates older sessions on subsequent requests.
 - Eligible accounts can explicitly start one card-free seven-day Premium trial using `/api/trial/start`.
 - Premium is active when a valid paid term or trial is active. Access is checked server-side; hiding a frontend button is not sufficient protection.
-- The inspected paid plan is **₹299 once for three months**, not a recurring automatic debit. `PREMIUM_PRICE` and `PREMIUM_MONTHS` are in `web/lib/cashfree.js`.
+- Paid plan (from December 2026): **₹399 for three months**, a one-time payment, not a recurring debit, defined in `web/lib/plans.js`. A paid member can renew once, in the last 30 days of their plan (checked on the server); the new period starts when the current one ends. Orders bought earlier at ₹299 keep their three months.
 - Cashfree order creation, status confirmation, raw-body webhook signature verification, and idempotent activation are server-side. Never trust a browser-only “payment successful” result.
 - Sandbox is the code default unless `CASHFREE_ENV=production`. Production account/provider status must be checked separately.
 - Daily Brief remains the free newsletter offering; premium market tools are gated. Preserve existing entitlement rules when adding historical access.

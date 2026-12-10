@@ -1,6 +1,7 @@
 import { createCashfreeOrder, cashfreeConfigured, cashfreeMode } from "../../../../lib/cashfree";
 import {
   createPendingOrder,
+  hasOpenRenewalOrder,
   markOrderCreated,
   markOrderCreationFailed,
   newOrderId,
@@ -10,6 +11,7 @@ import { currentUser } from "../../../../lib/session";
 import { findByEmail, saveDirectUser } from "../../../../lib/users";
 import { accessForProfile } from "../../../../lib/entitlements";
 import { rateLimit } from "../../../../lib/rate-limit";
+import { DEFAULT_PLAN_ID, planById } from "../../../../lib/plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,11 +56,41 @@ export async function POST(request) {
       );
     }
 
+    // The plan is chosen by id; its price always comes from our own list.
+    const plan = planById(body.planId || DEFAULT_PLAN_ID);
+    if (!plan) {
+      return Response.json(
+        { code: "invalid_plan", error: "Please choose a valid Premium plan." },
+        { status: 422 }
+      );
+    }
+
     const profile = await findByEmail(email);
     const access = accessForProfile(profile);
-    if (access.paidActive) {
+    // An active paid member may renew only in the last 30 days of the plan.
+    // The new period starts when the current one ends (activatePaidOrder), so
+    // no paid day is lost, and renewing pushes the end date beyond 30 days
+    // again, so a member can renew once per period.
+    const renewal = access.paidActive;
+    if (renewal && !access.renewalOpen) {
       return Response.json(
-        { code: "premium_active", error: "Your Premium plan is already active.", access },
+        {
+          code: "renewal_not_open",
+          error: "Renewal opens 30 days before your plan ends.",
+          access,
+        },
+        { status: 409 }
+      );
+    }
+    // A second renewal checkout (another tab, a double click) while one is
+    // still open would let both be paid. Only one at a time.
+    if (renewal && await hasOpenRenewalOrder(email)) {
+      return Response.json(
+        {
+          code: "renewal_in_progress",
+          error: "A renewal payment is already in progress. Finish it, or try again in 30 minutes.",
+          access,
+        },
         { status: 409 }
       );
     }
@@ -78,7 +110,7 @@ export async function POST(request) {
     if (phone !== profile?.phone) await saveDirectUser({ email, phone });
 
     const orderId = newOrderId();
-    await createPendingOrder({ orderId, email, phone });
+    await createPendingOrder({ orderId, email, phone, plan, renewal });
     const configuredBase = String(process.env.APP_BASE_URL || "").replace(/\/$/, "");
     const appBaseUrl = configuredBase || new URL(request.url).origin;
 
@@ -89,6 +121,7 @@ export async function POST(request) {
         phone,
         name: profile?.name || "",
         appBaseUrl,
+        plan,
       });
       await markOrderCreated(orderId, cashfreeOrder);
       return Response.json({

@@ -1,8 +1,10 @@
 import crypto from "node:crypto";
+import { DEFAULT_PLAN_ID, PAID_PLANS } from "./plans.js";
 
 export const CASHFREE_API_VERSION = process.env.CASHFREE_API_VERSION || "2025-01-01";
-export const PREMIUM_PRICE = 299;
-export const PREMIUM_MONTHS = 3;
+// Kept for callers that quote the standard plan; the plans themselves live in plans.js.
+export const PREMIUM_PRICE = PAID_PLANS[DEFAULT_PLAN_ID].price;
+export const PREMIUM_MONTHS = PAID_PLANS[DEFAULT_PLAN_ID].months;
 
 function environment() {
   return process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
@@ -51,13 +53,13 @@ async function cashfreeRequest(path, init = {}) {
   return data;
 }
 
-export async function createCashfreeOrder({ orderId, email, phone, name, appBaseUrl }) {
+export async function createCashfreeOrder({ orderId, email, phone, name, appBaseUrl, plan = PAID_PLANS[DEFAULT_PLAN_ID] }) {
   return cashfreeRequest("/orders", {
     method: "POST",
     idempotencyKey: crypto.randomUUID(),
     body: JSON.stringify({
       order_id: orderId,
-      order_amount: PREMIUM_PRICE,
+      order_amount: plan.price,
       order_currency: "INR",
       customer_details: {
         customer_id: `mt_${crypto.createHash("sha256").update(email).digest("hex").slice(0, 24)}`,
@@ -69,8 +71,8 @@ export async function createCashfreeOrder({ orderId, email, phone, name, appBase
         return_url: `${appBaseUrl}/payment/return?order_id={order_id}`,
         notify_url: `${appBaseUrl}/api/payments/webhook`,
       },
-      order_note: "Market Tide Premium access for three months",
-      order_tags: { plan_id: "premium_3_months" },
+      order_note: plan.note,
+      order_tags: { plan_id: plan.id },
     }),
   });
 }
@@ -99,8 +101,16 @@ export function verifyCashfreeWebhook({ rawBody, signature, timestamp, now = Dat
     && crypto.timingSafeEqual(expectedBuffer, signatureBuffer);
 }
 
-export function validPaidOrder(order) {
+/**
+ * Cashfree says PAID, in rupees, for exactly the amount our own record of the
+ * order says it was created for. The expected amount comes from our database,
+ * never from today's price list, so an order started at an older price still
+ * verifies, and a tampered amount never does.
+ */
+export function validPaidOrder(order, expectedAmount) {
+  const expected = Number(expectedAmount);
   return order?.order_status === "PAID"
-    && Number(order?.order_amount) === PREMIUM_PRICE
+    && Number.isFinite(expected) && expected > 0
+    && Number(order?.order_amount) === expected
     && order?.order_currency === "INR";
 }

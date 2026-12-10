@@ -24,9 +24,8 @@ export const LEGAL = {
 
   // Keep in step with the pricing you actually charge.
   plans: [
-    { name: "1 year (founding price)", price: 999, months: 12 },
-    { name: "1 year (standard)", price: 1499, months: 12 },
+    { name: "Premium · 3 months", price: 399, months: 3 },
   ],
 
-  updated: "September 2026",
+  updated: "December 2026",
 };

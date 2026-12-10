@@ -81,7 +81,7 @@ export async function POST(request) {
     }
 
     const cashfreeOrder = await getCashfreeOrder(orderId);
-    if (!validPaidOrder(cashfreeOrder)) {
+    if (!validPaidOrder(cashfreeOrder, localOrder.amount)) {
       return Response.json({ error: "Cashfree order is not verified as paid." }, { status: 409 });
     }
 

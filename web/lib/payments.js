@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { MongoClient } from "mongodb";
-import { PREMIUM_MONTHS, PREMIUM_PRICE } from "./cashfree";
+import { DEFAULT_PLAN_ID, PAID_PLANS, monthsForOrder } from "./plans.js";
 
 let clientPromise;
 let indexesPromise;
@@ -41,20 +41,39 @@ export function newOrderId() {
   return `mt_${Date.now()}_${crypto.randomBytes(6).toString("hex")}`;
 }
 
-export async function createPendingOrder({ orderId, email, phone }) {
+export async function createPendingOrder({ orderId, email, phone, plan = PAID_PLANS[DEFAULT_PLAN_ID], renewal = false }) {
   const { orders } = await collections();
   const now = new Date();
   await orders.insertOne({
     orderId,
     email,
     phone,
-    planId: "premium_3_months",
-    amount: PREMIUM_PRICE,
+    planId: plan.id,
+    months: plan.months,
+    renewal: Boolean(renewal),
+    amount: plan.price,
     currency: "INR",
     status: "CREATING",
     createdAt: now,
     updatedAt: now,
   });
+}
+
+/**
+ * A renewal checkout for this email that could still be paid: created in the
+ * last 30 minutes and not failed or expired. Cashfree payment sessions for
+ * these orders are short-lived, so after 30 minutes a new one may start.
+ */
+export async function hasOpenRenewalOrder(email, now = new Date()) {
+  const { orders } = await collections();
+  const since = new Date(now.getTime() - 30 * 60 * 1000);
+  const open = await orders.findOne({
+    email,
+    renewal: true,
+    createdAt: { $gte: since },
+    status: { $in: ["CREATING", "ACTIVE"] },
+  }, { projection: { _id: 1 } });
+  return Boolean(open);
 }
 
 export async function markOrderCreated(orderId, cashfreeOrder) {
@@ -133,11 +152,9 @@ function addCalendarMonths(date, months) {
 
 export async function activatePaidOrder({ orderId, cfOrderId, cfPaymentId = null, paidAt = null }) {
   const { orders, users } = await collections();
-  const order = await orders.findOne({
-    orderId,
-    amount: PREMIUM_PRICE,
-    currency: "INR",
-  });
+  // The caller has already checked Cashfree's paid amount against this
+  // order's stored amount (validPaidOrder), so the order is found by id alone.
+  const order = await orders.findOne({ orderId, currency: "INR" });
   if (!order) throw new Error("Payment order does not match Market Tide records.");
   if (order.status === "REFUNDED" || order.status === "DISPUTED") {
     const subscription = await users.findOne(
@@ -168,14 +185,16 @@ export async function activatePaidOrder({ orderId, cfOrderId, cfPaymentId = null
   if (!existing?.premiumOrderIds?.includes(orderId)) {
     const currentEnd = existing?.subscriptionEndsAt ? new Date(existing.subscriptionEndsAt) : null;
     const startsFrom = currentEnd && currentEnd > now ? currentEnd : now;
-    const endsAt = addCalendarMonths(startsFrom, PREMIUM_MONTHS);
+    const endsAt = addCalendarMonths(startsFrom, monthsForOrder(order));
     await users.updateOne(
       { email: order.email, premiumOrderIds: { $ne: orderId } },
       {
         $set: {
           subscriptionPlan: "premium",
           subscriptionStatus: "active",
-          subscriptionStartsAt: now,
+          subscriptionPlanId: order.planId || DEFAULT_PLAN_ID,
+          // A renewal stacks on the current period, so the original start stays.
+          ...(currentEnd && currentEnd > now ? {} : { subscriptionStartsAt: now }),
           subscriptionEndsAt: endsAt,
           latestPaymentOrderId: orderId,
           updatedAt: new Date(),
@@ -247,7 +266,7 @@ async function rebuildSubscription(email) {
   const { orders, users } = await collections();
   const paidOrders = await orders.find(
     { email, status: "PAID" },
-    { projection: { _id: 0, orderId: 1, paidAt: 1 } }
+    { projection: { _id: 0, orderId: 1, paidAt: 1, planId: 1, months: 1 } }
   ).sort({ paidAt: 1, createdAt: 1 }).toArray();
 
   if (!paidOrders.length) {
@@ -266,7 +285,7 @@ async function rebuildSubscription(email) {
   let endsAt = startsAt;
   for (const order of paidOrders) {
     const paidAt = new Date(order.paidAt || startsAt);
-    endsAt = addCalendarMonths(endsAt > paidAt ? endsAt : paidAt, PREMIUM_MONTHS);
+    endsAt = addCalendarMonths(endsAt > paidAt ? endsAt : paidAt, monthsForOrder(order));
   }
   await users.updateOne(
     { email },
@@ -306,7 +325,7 @@ export async function recordRefund({ orderId, refundId, status, amount }) {
     const refunded = Object.values(refreshed?.refunds || {})
       .filter((entry) => entry.status === "SUCCESS")
       .reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0);
-    if (refunded >= Number(refreshed.amount || PREMIUM_PRICE)) {
+    if (refreshed.amount && refunded >= Number(refreshed.amount)) {
       await orders.updateOne(
         { orderId, status: { $ne: "REFUNDED" } },
         { $set: { status: "REFUNDED", refundedAt: new Date(), refundedAmount: refunded, updatedAt: new Date() } }

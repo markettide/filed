@@ -114,7 +114,7 @@ export default function PremiumGate({ children }) {
           ) : (
             <>
               <h1>Your free trial has ended</h1>
-              <p>Your newsletter remains free. Unlock the complete dashboard, insider trading and bulk/block deal trackers for ₹299 for three months.</p>
+              <p>Your newsletter remains free. Unlock the complete dashboard, insider trading and bulk/block deal trackers for ₹399 for three months.</p>
               <a className="btn-lg btn-grad" href="/pricing">View Premium plan</a>
               <a className="premium-gate-free" href="/brief">Go to the free newsletter</a>
             </>

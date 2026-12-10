@@ -1,5 +1,6 @@
 import { currentUser } from "./session.js";
 import { findByEmail } from "./users.js";
+import { renewalOpen, renewalOpensAt } from "./plans.js";
 
 export const TRIAL_DAYS = 7;
 
@@ -39,6 +40,9 @@ export function accessForProfile(profile, now = new Date()) {
     trialEndsAt: profile?.trialEndsAt || null,
     paidStartsAt: profile?.subscriptionStartsAt || null,
     paidEndsAt: profile?.subscriptionEndsAt || null,
+    // Renew opens only in the last 30 days of an active paid plan.
+    renewalOpen: paidActive && renewalOpen(paidEndsAt, now),
+    renewalOpensAt: paidActive ? renewalOpensAt(paidEndsAt)?.toISOString() || null : null,
   };
 }
 

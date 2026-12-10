@@ -15,6 +15,8 @@ assert.deepEqual(
     trialEndsAt: null,
     paidStartsAt: null,
     paidEndsAt: null,
+    renewalOpen: false,
+    renewalOpensAt: null,
   }
 );
 

@@ -2,34 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useSiteAuth } from "../SiteAuth";
+import { DEFAULT_PLAN_ID, PAID_PLANS } from "../../lib/plans";
 
 let sdkPromise;
 
-function loadCashfreeSdk() {
-  if (typeof window === "undefined") return Promise.reject(new Error("Checkout is unavailable."));
-  if (window.Cashfree) return Promise.resolve(window.Cashfree);
-  if (!sdkPromise) {
-    sdkPromise = new Promise((resolve, reject) => {
-      const existing = document.getElementById("cashfree-js-v3");
-      if (existing) {
-        existing.addEventListener("load", () => resolve(window.Cashfree), { once: true });
-        existing.addEventListener("error", () => reject(new Error("Could not load Cashfree checkout.")), { once: true });
-        return;
-      }
-      const script = document.createElement("script");
-      script.id = "cashfree-js-v3";
-      script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
-      script.async = true;
-      script.onload = () => resolve(window.Cashfree);
-      script.onerror = () => reject(new Error("Could not load Cashfree checkout."));
-      document.head.appendChild(script);
-    });
-  }
-  return sdkPromise;
-}
+const formatDate = (value) =>
+  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
 
-export default function CashfreeCheckout() {
+/** The checkout button for one plan card. planId fixes what this card sells. */
+export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
   const { checking, ready, user, openAuth } = useSiteAuth();
+  const plan = PAID_PLANS[planId] || PAID_PLANS[DEFAULT_PLAN_ID];
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [phoneNeeded, setPhoneNeeded] = useState(false);
@@ -100,7 +83,7 @@ export default function CashfreeCheckout() {
       const response = await fetch("/api/payments/create-order", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phone: phoneOverride }),
+        body: JSON.stringify({ phone: phoneOverride, planId: plan.id }),
       });
       const data = await response.json();
       if (data.code === "phone_required") {
@@ -136,12 +119,13 @@ export default function CashfreeCheckout() {
       startTrial();
       return;
     }
-    if (access?.premium) {
-      window.location.href = "/dashboard";
-      return;
-    }
+    // Trial users buy now; active paid members renew. Both pay for this card's plan.
     startCheckout();
   }
+
+  const paid = Boolean(access?.paidActive);
+  // Paid members can renew only in the last 30 days of their plan.
+  const renewLocked = paid && !access?.renewalOpen;
 
   const buttonText = busy
     ? access?.trialAvailable ? "Starting your trial…" : "Opening secure checkout…"
@@ -149,43 +133,32 @@ export default function CashfreeCheckout() {
       ? "Sign in to start free trial"
       : accessLoading || !access
         ? "Checking your access…"
-        : access.paidActive
-          ? "Open Premium dashboard"
-          : access.trialActive
-            ? "Open Premium dashboard"
-            : access.trialAvailable
-              ? "Start free 7-day trial"
-              : "Get Premium — ₹299";
+        : paid
+          ? `Renew for ${plan.label} — ₹${plan.price}`
+          : access.trialAvailable
+            ? "Start free 7-day trial"
+            : access.trialActive
+              ? `Buy ${plan.label} now — ₹${plan.price}`
+              : `Get ${plan.label} — ₹${plan.price}`;
 
   return (
     <div className="checkout-box">
       <button
-        className="btn-lg btn-grad plan-action checkout-button"
+        className={`btn-lg plan-action checkout-button ${renewLocked ? "checkout-button--locked" : "btn-grad"}`}
         type="button"
-        disabled={checking || busy || !ready || Boolean(user && accessLoading)}
+        disabled={checking || busy || !ready || Boolean(user && accessLoading) || renewLocked}
         onClick={primaryAction}
       >
         {buttonText}
       </button>
 
-      {access?.trialActive && !access?.paidActive && (
-        <button
-          className="btn-lg btn-ghost plan-action checkout-early-payment"
-          type="button"
-          disabled={busy}
-          onClick={() => startCheckout()}
-        >
-          Buy Premium now — ₹299
-        </button>
-      )}
-
       {phoneNeeded && (
         <form className="checkout-phone" onSubmit={submitPhone}>
-          <label htmlFor="checkout-phone">Mobile number required for payment</label>
+          <label htmlFor={`checkout-phone-${plan.id}`}>Mobile number required for payment</label>
           <div>
             <span>+91</span>
             <input
-              id="checkout-phone"
+              id={`checkout-phone-${plan.id}`}
               value={phone}
               onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
               inputMode="numeric"
@@ -202,13 +175,13 @@ export default function CashfreeCheckout() {
 
       {notice && <p className={`checkout-notice ${notice.type}`} role="status">{notice.text}</p>}
       <p className="plan-fine">
-        {access?.paidActive
-          ? `Plan active until ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.paidEndsAt))}.`
+        {paid
+          ? `Your plan is active until ${formatDate(access.paidEndsAt)}.`
           : access?.trialActive
-            ? `Free trial active until ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.trialEndsAt))}. Pay now only if you want paid access to begin immediately.`
+            ? `Free trial active until ${formatDate(access.trialEndsAt)}. Pay now only if you want paid access to begin immediately.`
             : access?.trialAvailable
               ? "No card required. No automatic charge after seven days."
-              : "One-time payment. Premium remains active for three months."}
+              : `One-time payment for ${plan.label}. No automatic renewal.`}
       </p>
     </div>
   );

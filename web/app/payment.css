@@ -1,6 +1,11 @@
 .checkout-box { margin-top: auto; }
 .checkout-button { border: 0; }
+/* Renew before the last 30 days: plain grey, no gradient, no hover change. */
+.checkout-button--locked,
+.checkout-button--locked:hover,
+.checkout-button--locked:disabled { background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); box-shadow: none; opacity: 1; cursor: not-allowed; }
 .checkout-early-payment { margin-top: 10px; }
+
 .checkout-phone { display: grid; gap: 8px; margin: 12px 0 0; }
 .checkout-phone label { color: var(--muted); font-size: 12px; font-weight: 650; }
 .checkout-phone > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel-2); }
