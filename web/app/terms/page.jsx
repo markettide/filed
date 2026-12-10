@@ -83,7 +83,7 @@ export default function Terms() {
 
       <h2>7. Cancelling and refunds</h2>
       <p>
-        You may leave at any time. The three-month Premium fee is{" "}
+        You may leave at any time. The Premium fee (three months or one year) is{" "}
         <strong>non-refundable</strong> once you have joined, except where you
         were charged twice, a payment succeeded but access was not provided, or
         we stop running the service during your paid term.
@@ -97,7 +97,7 @@ export default function Terms() {
         To the extent the law allows, we are not liable for trading losses,
         missed opportunities, or decisions taken on the basis of anything you
         read here. Where liability cannot be excluded, it is limited to the
-        amount you paid us for the current three-month term.
+        amount you paid us for your current paid term.
       </p>
       <p>Nothing here limits liability for fraud, or for anything the law says cannot be limited.</p>
 

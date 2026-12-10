@@ -60,10 +60,11 @@ Each verified account can start one card-free seven-day Premium trial. Trial
 access expires automatically; the Daily Brief stays free while the dashboard,
 insider-trading and bulk/block-deal tools lock. A reader may purchase Premium
 during the trial or wait until it ends. An early purchase starts the paid
-three-month term immediately after Cashfree verifies the payment.
+term immediately after Cashfree verifies the payment.
 
-The paid Premium plan is a one-time ₹299 payment for three months of access,
-with no automatic renewal. Add the Payment Gateway test App ID and Secret Key
+Premium is a one-time payment of ₹399 for three months or ₹999 for one year
+(`lib/plans.js`), with no automatic renewal. Members with an active paid plan
+see Renew buttons; a renewal starts when the current plan ends. Add the Payment Gateway test App ID and Secret Key
 to `.env.local`, set `CASHFREE_ENV=sandbox`, and open `/pricing`. Orders are
 created on the server, so the price and secret key are never trusted to the
 browser.
