@@ -305,7 +305,7 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="plan-grid plan-grid--home">
+          <div className="plan-grid plan-grid--home plan-grid--three">
             <article className="plan-card">
               <div className="plan-card-head">
                 <div><span className="plan-eyebrow">Newsletter only</span><h2>{PLANS.free.name}</h2></div>
@@ -324,10 +324,9 @@ export default function Landing() {
             <article className="plan-card plan-card--featured">
               <div className="plan-ribbon">7-day free trial</div>
               <div className="plan-card-head">
-                <div><span className="plan-eyebrow">Complete access</span><h2>{PLANS.premium.name}</h2></div>
+                <div><span className="plan-eyebrow">Premium</span><h2>3 months</h2></div>
                 <div className="plan-price"><b>₹{PLANS.premium.price}</b><span>/ {PLANS.premium.months} months</span></div>
               </div>
-              <p className="plan-alt-price">or <b>₹{PLANS.premium.yearlyPrice}</b> for a full year</p>
               <p>Everything needed to research important NSE and BSE filings efficiently.</p>
               <ul className="plan-list">
                 <li>Full announcement dashboard</li>
@@ -340,6 +339,22 @@ export default function Landing() {
                 <li>Free newsletter included</li>
               </ul>
               <a className="btn-lg btn-grad plan-action" href="/pricing">See everything included</a>
+            </article>
+
+            <article className="plan-card plan-card--featured plan-card--yearly">
+              <div className="plan-ribbon plan-ribbon--value">Best value</div>
+              <div className="plan-card-head">
+                <div><span className="plan-eyebrow">Premium</span><h2>1 year</h2></div>
+                <div className="plan-price"><b>₹{PLANS.premium.yearlyPrice}</b><span>/ year</span></div>
+              </div>
+              <p>Everything in Premium for twelve months, in one payment. Save ₹{PLANS.premium.price * 4 - PLANS.premium.yearlyPrice} compared with four 3-month plans.</p>
+              <ul className="plan-list">
+                <li>Everything in Premium · 3 months</li>
+                <li>Twelve months of access</li>
+                <li>About ₹{Math.round(PLANS.premium.yearlyPrice / 12)} a month</li>
+                <li>One payment, no automatic renewal</li>
+              </ul>
+              <a className="btn-lg btn-grad plan-action" href="/pricing">Choose the yearly plan</a>
             </article>
           </div>
         </section>

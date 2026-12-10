@@ -15,6 +15,9 @@
   background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-md);
 }
 .plan-card--featured { border-color: color-mix(in srgb, var(--accent) 48%, var(--line)); }
+.plan-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1240px; }
+.plan-ribbon--value { background: linear-gradient(135deg, #10a36b, #1fbf8f); }
+@media (max-width: 1060px) { .plan-grid--three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .plan-ribbon { position: absolute; top: 0; right: 24px; transform: translateY(-50%); padding: 7px 11px; border-radius: 999px; background: linear-gradient(135deg, var(--grad-1), var(--grad-2)); color: white; font-size: 11px; font-weight: 750; }
 .plan-card-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
 .plan-eyebrow { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 750; margin-bottom: 6px; }
