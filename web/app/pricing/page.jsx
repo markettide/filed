@@ -91,10 +91,9 @@ export default function PricingPage() {
             <p>The same complete workflow for a full year, in one payment. Works out to about ₹{Math.round(PAID_PLANS.premium_12_months.price / 12)} a month.</p>
             <ul className="plan-list">
               <li>Seven-day free trial — no card required</li>
-              <li>Everything in Premium · 3 months</li>
-              <li>Twelve months of Premium access</li>
+              {premiumFeatures.map((feature) => <li key={feature}>{feature}</li>)}
+              <li>Twelve months of access in one payment</li>
               <li>Save ₹{YEARLY_SAVING} compared with four 3-month plans</li>
-              <li>One payment, no automatic renewal</li>
             </ul>
             <CashfreeCheckout planId="premium_12_months" />
           </article>

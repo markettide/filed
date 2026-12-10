@@ -349,10 +349,15 @@ export default function Landing() {
               </div>
               <p>Everything in Premium for twelve months, in one payment. Save ₹{PLANS.premium.price * 4 - PLANS.premium.yearlyPrice} compared with four 3-month plans.</p>
               <ul className="plan-list">
-                <li>Everything in Premium · 3 months</li>
-                <li>Twelve months of access</li>
-                <li>About ₹{Math.round(PLANS.premium.yearlyPrice / 12)} a month</li>
-                <li>One payment, no automatic renewal</li>
+                <li>Full announcement dashboard</li>
+                <li>50-company watchlist with Telegram alerts</li>
+                <li>Insider trading tracker</li>
+                <li>Bulk and block deal tracker</li>
+                <li>Summaries, key numbers and original PDFs</li>
+                <li>Seven-day history, filters and Excel export</li>
+                <li>Private investor community</li>
+                <li>Free newsletter included</li>
+                <li>Twelve months of access in one payment</li>
               </ul>
               <a className="btn-lg btn-grad plan-action" href="/pricing">Choose the yearly plan</a>
             </article>
