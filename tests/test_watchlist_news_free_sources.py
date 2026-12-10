@@ -3,9 +3,7 @@ import unittest
 
 from watchlist_news_free_sources import (
     FeedPolicy,
-    GDELTSource,
     PermittedFeedSource,
-    normalize_gdelt_article,
     parse_feed,
 )
 
@@ -129,88 +127,6 @@ class FreeNewsSourceTest(unittest.TestCase):
         self.assertTrue(result["notModified"])
         self.assertEqual(result["articles"], [])
 
-    def test_gdelt_metadata_is_normalized_without_article_content(self):
-        row = normalize_gdelt_article(
-            {
-                "url": "https://publisher.example/fortis?utm_source=gdelt",
-                "title": "Fortis Healthcare announces hospital expansion",
-                "seendate": "20260930T080000Z",
-                "socialimage": "https://publisher.example/image.jpg",
-                "domain": "publisher.example",
-                "language": "English",
-            },
-            [{"name": "Fortis Healthcare Limited", "ticker": "FORTIS"}],
-            START,
-            END,
-        )
-        self.assertEqual(row["provider"], "gdelt")
-        self.assertEqual(row["description"], "")
-        self.assertTrue(row["attributionRequired"])
-        self.assertEqual(row["url"], "https://publisher.example/fortis")
-
-    def test_gdelt_queries_companies_separately_and_deduplicates_urls(self):
-        payload = {"articles": [{
-            "url": "https://publisher.example/fortis",
-            "title": "Fortis Healthcare announces hospital expansion",
-            "seendate": "20260930T080000Z",
-            "domain": "publisher.example",
-            "language": "English",
-        }]}
-        session = FakeSession(FakeResponse(json_body=payload))
-        source = GDELTSource(
-            session=session,
-            maximum=25,
-            max_batches=2,
-            request_interval_seconds=0,
-        )
-        result = source.fetch(
-            [{"name": "Fortis Healthcare"}, {"name": "Infosys Limited"}],
-            START,
-            END,
-        )
-        self.assertEqual(len(session.calls), 2)
-        self.assertEqual(len(result["articles"]), 1)
-        params = session.calls[0][1]["params"]
-        self.assertIn('"Fortis Healthcare"', params["query"])
-        self.assertIn("sourcecountry:IN", params["query"])
-        second = session.calls[1][1]["params"]
-        self.assertIn('"Infosys"', second["query"])
-
-    def test_gdelt_honors_429_and_retries_once(self):
-        delays = []
-        session = SequenceSession([
-            FakeResponse(status=429, headers={"Retry-After": "7"}),
-            FakeResponse(json_body={"articles": []}),
-        ])
-        source = GDELTSource(
-            session=session,
-            max_batches=1,
-            request_interval_seconds=0,
-            sleeper=delays.append,
-        )
-        result = source.fetch([{"name": "Fortis Healthcare"}], START, END)
-        self.assertEqual(len(session.calls), 2)
-        self.assertEqual(delays, [7.0])
-        self.assertEqual(result["errors"], [])
-
-    def test_gdelt_rotates_one_company_using_saved_cursor(self):
-        session = SequenceSession([
-            FakeResponse(json_body={"articles": []}),
-            FakeResponse(json_body={"articles": []}),
-        ])
-        source = GDELTSource(
-            session=session,
-            max_batches=1,
-            request_interval_seconds=0,
-        )
-        companies = [{"name": "Fortis Healthcare"}, {"name": "Infosys Limited"}]
-        first = source.fetch(companies, START, END)
-        second = source.fetch(companies, START, END, cache=first["cache"])
-        self.assertIn('"Fortis Healthcare"', session.calls[0][1]["params"]["query"])
-        self.assertIn('"Infosys"', session.calls[1][1]["params"]["query"])
-        self.assertEqual(second["cache"]["nextCompanyIndex"], 0)
-
 
 if __name__ == "__main__":
     unittest.main()
-

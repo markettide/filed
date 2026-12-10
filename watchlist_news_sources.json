@@ -1,14 +1,10 @@
 {
   "providers": {
-    "gdelt": {
+    "openaiSearch": {
       "enabled": true,
-      "commercialUseAllowed": true,
-      "termsUrl": "https://www.gdeltproject.org/about.html",
-      "attribution": "News discovery data provided by The GDELT Project",
-      "maximumPerCompany": 25,
-      "sourceCountry": "IN",
-      "requestIntervalSeconds": 6.0,
-      "maxBatches": 1
+      "companiesPerRequest": 5,
+      "maxRequestsPerRun": 10,
+      "country": "IN"
     }
   },
   "sources": []
