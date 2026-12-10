@@ -144,7 +144,7 @@ export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
   return (
     <div className="checkout-box">
       <button
-        className="btn-lg btn-grad plan-action checkout-button"
+        className={`btn-lg plan-action checkout-button ${renewLocked ? "checkout-button--locked" : "btn-grad"}`}
         type="button"
         disabled={checking || busy || !ready || Boolean(user && accessLoading) || renewLocked}
         onClick={primaryAction}
