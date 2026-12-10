@@ -184,8 +184,17 @@ export default function ProfilePage() {
                 )}
                 {hasPremiumAccess && <a className="btn-lg btn-ghost profile-card-action" href="/dashboard">Open Premium dashboard</a>}
                 {/* Only members with an active paid plan can renew. */}
-                {access?.paidActive && access.renewalOpen && (
-                  <a className="btn-lg btn-grad profile-card-action profile-renew" href="/pricing#renew">Renew Premium — ₹{PLANS.premium.price}</a>
+                {/* Paid members always see the way to renew. The Plans page
+                    only lets them pay in the last 30 days of the plan. */}
+                {access?.paidActive && (
+                  <a
+                    className={`btn-lg ${access.renewalOpen ? "btn-grad" : "btn-ghost"} profile-card-action profile-renew`}
+                    href="/pricing#renew"
+                  >
+                    {access.renewalOpen
+                      ? `Renew Premium — ₹${PLANS.premium.price}`
+                      : "Renew Premium · View plan"}
+                  </a>
                 )}
                 <small>{access?.paidActive && access.paidEndsAt
                   ? `Paid access is active until ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.paidEndsAt))}.`
