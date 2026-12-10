@@ -31,7 +31,7 @@ export default function PaymentReturnPage() {
             state: "success",
             message: until
               ? `Premium is active until ${until}.`
-              : "Premium is now active for three months.",
+              : "Premium is now active.",
           });
         } else {
           setResult({

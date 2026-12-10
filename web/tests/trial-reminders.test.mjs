@@ -54,8 +54,8 @@ assert.equal(first.idempotencyKey, trialReminderMessage({
   email: "reader@example.com",
   trialEndsAt: endedToday,
 }, "expired").idempotencyKey);
-assert.match(first.text, /₹299 for three months/);
-assert.match(second.text, /less than ₹4 per day/);
+assert.match(first.text, /₹399 for three months or ₹999 for a year/);
+assert.match(second.text, /under ₹3 a day on the yearly plan/);
 assert.match(first.html, /Asha/);
 assert.doesNotMatch(first.html, /Asha <Investor>/);
 

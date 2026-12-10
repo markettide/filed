@@ -10,6 +10,7 @@ import { currentUser } from "../../../../lib/session";
 import { findByEmail, saveDirectUser } from "../../../../lib/users";
 import { accessForProfile } from "../../../../lib/entitlements";
 import { rateLimit } from "../../../../lib/rate-limit";
+import { DEFAULT_PLAN_ID, planById } from "../../../../lib/plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,14 +55,20 @@ export async function POST(request) {
       );
     }
 
-    const profile = await findByEmail(email);
-    const access = accessForProfile(profile);
-    if (access.paidActive) {
+    // The plan is chosen by id; its price always comes from our own list.
+    const plan = planById(body.planId || DEFAULT_PLAN_ID);
+    if (!plan) {
       return Response.json(
-        { code: "premium_active", error: "Your Premium plan is already active.", access },
-        { status: 409 }
+        { code: "invalid_plan", error: "Please choose a valid Premium plan." },
+        { status: 422 }
       );
     }
+
+    const profile = await findByEmail(email);
+    const access = accessForProfile(profile);
+    // An active paid member may renew early. The new period starts when the
+    // current one ends (see activatePaidOrder), so no paid day is lost.
+    const renewal = access.paidActive;
     if (access.trialAvailable) {
       return Response.json(
         { code: "trial_required", error: "Start your free seven-day trial before purchasing Premium.", access },
@@ -78,7 +85,7 @@ export async function POST(request) {
     if (phone !== profile?.phone) await saveDirectUser({ email, phone });
 
     const orderId = newOrderId();
-    await createPendingOrder({ orderId, email, phone });
+    await createPendingOrder({ orderId, email, phone, plan, renewal });
     const configuredBase = String(process.env.APP_BASE_URL || "").replace(/\/$/, "");
     const appBaseUrl = configuredBase || new URL(request.url).origin;
 
@@ -89,6 +96,7 @@ export async function POST(request) {
         phone,
         name: profile?.name || "",
         appBaseUrl,
+        plan,
       });
       await markOrderCreated(orderId, cashfreeOrder);
       return Response.json({

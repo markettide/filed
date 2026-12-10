@@ -72,8 +72,8 @@ export default function Terms() {
       <h2>6. Payment</h2>
       <p>
         Each account may use one card-free seven-day Premium trial. It does not
-        renew or turn into a charge. After the trial, Premium is ₹299 for three
-        months, paid once in advance. Prices are in Indian rupees. Payments are
+        renew or turn into a charge. After the trial, Premium is ₹399 for three
+        months or ₹999 for one year, paid once in advance. Prices are in Indian rupees. Payments are
         handled by Cashfree; we never see or store your card details.
       </p>
       <p>

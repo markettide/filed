@@ -327,6 +327,7 @@ export default function Landing() {
                 <div><span className="plan-eyebrow">Complete access</span><h2>{PLANS.premium.name}</h2></div>
                 <div className="plan-price"><b>₹{PLANS.premium.price}</b><span>/ {PLANS.premium.months} months</span></div>
               </div>
+              <p className="plan-alt-price">or <b>₹{PLANS.premium.yearlyPrice}</b> for a full year</p>
               <p>Everything needed to research important NSE and BSE filings efficiently.</p>
               <ul className="plan-list">
                 <li>Full announcement dashboard</li>
@@ -350,7 +351,7 @@ export default function Landing() {
             <p>
               Keep receiving the newsletter for free, or try the complete
               workspace for seven days. After the trial, Premium is ₹{PLANS.premium.price}
-              for {PLANS.premium.months} months with no automatic renewal.
+              for {PLANS.premium.months} months or ₹{PLANS.premium.yearlyPrice} for a year, with no automatic renewal.
             </p>
             <div className="mk-ctas">
               <a className="btn-lg btn-grad" href="/pricing">

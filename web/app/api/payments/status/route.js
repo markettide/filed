@@ -28,7 +28,7 @@ export async function GET(request) {
     }
 
     const cashfreeOrder = await getCashfreeOrder(orderId);
-    if (validPaidOrder(cashfreeOrder)) {
+    if (validPaidOrder(cashfreeOrder, localOrder.amount)) {
       const result = await activatePaidOrder({
         orderId,
         cfOrderId: cashfreeOrder.cf_order_id,

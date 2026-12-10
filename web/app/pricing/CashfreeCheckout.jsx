@@ -2,8 +2,34 @@
 
 import { useEffect, useState } from "react";
 import { useSiteAuth } from "../SiteAuth";
+import { DEFAULT_PLAN_ID, PAID_PLANS, PLAN_LIST, YEARLY_SAVING } from "../../lib/plans";
 
 let sdkPromise;
+
+const formatDate = (value) =>
+  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
+
+function PlanPicker({ planId, onChange, disabled }) {
+  return (
+    <div className="plan-picker" role="radiogroup" aria-label="Choose a Premium plan">
+      {PLAN_LIST.map((plan) => (
+        <button
+          key={plan.id}
+          type="button"
+          role="radio"
+          aria-checked={planId === plan.id}
+          className={`plan-option${planId === plan.id ? " is-selected" : ""}`}
+          disabled={disabled}
+          onClick={() => onChange(plan.id)}
+        >
+          <span className="plan-option-label">{plan.label}</span>
+          <b>₹{plan.price}</b>
+          {plan.months === 12 && <span className="plan-option-save">Save ₹{YEARLY_SAVING}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function loadCashfreeSdk() {
   if (typeof window === "undefined") return Promise.reject(new Error("Checkout is unavailable."));
@@ -30,6 +56,8 @@ function loadCashfreeSdk() {
 
 export default function CashfreeCheckout() {
   const { checking, ready, user, openAuth } = useSiteAuth();
+  const [planId, setPlanId] = useState(DEFAULT_PLAN_ID);
+  const plan = PAID_PLANS[planId];
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [phoneNeeded, setPhoneNeeded] = useState(false);
@@ -100,7 +128,7 @@ export default function CashfreeCheckout() {
       const response = await fetch("/api/payments/create-order", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phone: phoneOverride }),
+        body: JSON.stringify({ phone: phoneOverride, planId }),
       });
       const data = await response.json();
       if (data.code === "phone_required") {
@@ -143,22 +171,27 @@ export default function CashfreeCheckout() {
     startCheckout();
   }
 
-  const buttonText = busy
+  const paid = Boolean(access?.paidActive);
+  const canBuy = Boolean(user && access && !access.trialAvailable);
+
+  const buttonText = busy && !paid
     ? access?.trialAvailable ? "Starting your trial…" : "Opening secure checkout…"
     : !user
       ? "Sign in to start free trial"
       : accessLoading || !access
         ? "Checking your access…"
-        : access.paidActive
+        : access.paidActive || access.trialActive
           ? "Open Premium dashboard"
-          : access.trialActive
-            ? "Open Premium dashboard"
-            : access.trialAvailable
-              ? "Start free 7-day trial"
-              : "Get Premium — ₹299";
+          : access.trialAvailable
+            ? "Start free 7-day trial"
+            : `Get Premium — ₹${plan.price} for ${plan.label}`;
 
   return (
     <div className="checkout-box">
+      {canBuy && !access.trialActive && !paid && (
+        <PlanPicker planId={planId} onChange={setPlanId} disabled={busy} />
+      )}
+
       <button
         className="btn-lg btn-grad plan-action checkout-button"
         type="button"
@@ -168,15 +201,40 @@ export default function CashfreeCheckout() {
         {buttonText}
       </button>
 
-      {access?.trialActive && !access?.paidActive && (
-        <button
-          className="btn-lg btn-ghost plan-action checkout-early-payment"
-          type="button"
-          disabled={busy}
-          onClick={() => startCheckout()}
-        >
-          Buy Premium now — ₹299
-        </button>
+      {access?.trialActive && !paid && (
+        <div className="checkout-extra">
+          <p className="checkout-extra-title">Buy Premium now</p>
+          <PlanPicker planId={planId} onChange={setPlanId} disabled={busy} />
+          <button
+            className="btn-lg btn-ghost plan-action checkout-early-payment"
+            type="button"
+            disabled={busy}
+            onClick={() => startCheckout()}
+          >
+            {busy ? "Opening secure checkout…" : `Buy ${plan.label} — ₹${plan.price}`}
+          </button>
+        </div>
+      )}
+
+      {/* Renewal is offered only to members whose paid plan is active. */}
+      {paid && (
+        <div className="checkout-extra checkout-renew" id="renew">
+          <p className="checkout-extra-title">Renew your Premium plan</p>
+          <PlanPicker planId={planId} onChange={setPlanId} disabled={busy} />
+          <button
+            className="btn-lg btn-ghost plan-action checkout-renew-button"
+            type="button"
+            disabled={busy}
+            onClick={() => startCheckout()}
+          >
+            {busy ? "Opening secure checkout…" : `Renew for ${plan.label} — ₹${plan.price}`}
+          </button>
+          {access.paidEndsAt && (
+            <p className="plan-fine">
+              Renewing adds {plan.label} after your current plan ends on {formatDate(access.paidEndsAt)}.
+            </p>
+          )}
+        </div>
       )}
 
       {phoneNeeded && (
@@ -202,13 +260,13 @@ export default function CashfreeCheckout() {
 
       {notice && <p className={`checkout-notice ${notice.type}`} role="status">{notice.text}</p>}
       <p className="plan-fine">
-        {access?.paidActive
-          ? `Plan active until ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.paidEndsAt))}.`
+        {paid
+          ? `Plan active until ${formatDate(access.paidEndsAt)}.`
           : access?.trialActive
-            ? `Free trial active until ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.trialEndsAt))}. Pay now only if you want paid access to begin immediately.`
+            ? `Free trial active until ${formatDate(access.trialEndsAt)}. Pay now only if you want paid access to begin immediately.`
             : access?.trialAvailable
               ? "No card required. No automatic charge after seven days."
-              : "One-time payment. Premium remains active for three months."}
+              : "One-time payment. No automatic renewal."}
       </p>
     </div>
   );

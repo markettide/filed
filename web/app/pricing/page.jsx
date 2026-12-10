@@ -33,7 +33,7 @@ export default function PricingPage() {
           <h1 className="mk-h1">Read less noise.{" "}<br /><span className="grad">Know what matters.</span></h1>
           <p className="mk-sub">
             Keep the morning newsletter free, or unlock the complete Market Tide
-            workflow with a card-free seven-day trial and one straightforward three-month plan.
+            workflow with a card-free seven-day trial, then a three-month or one-year plan.
           </p>
           <span className="launch-pill">Seven days free · No card required</span>
         </section>
@@ -70,6 +70,7 @@ export default function PricingPage() {
               </div>
               <div className="plan-price"><b>₹{PLANS.premium.price}</b><span>/ {PLANS.premium.months} months</span></div>
             </div>
+            <p className="plan-alt-price">or <b>₹{PLANS.premium.yearlyPrice}</b> for a full year</p>
             <p>{PLANS.premium.description}</p>
             <ul className="plan-list">
               <li>Seven-day free trial — no card required</li>
@@ -117,9 +118,10 @@ export default function PricingPage() {
           <div className="faq-grid">
             <article><h3>Can I stay on Free?</h3><p>Yes. The email newsletter and a five-company Watchlist stay free, with no card required.</p></article>
             <article><h3>How does the free trial work?</h3><p>Each account can try all Premium tools free for seven days. No card is needed, and you will not be charged when it ends.</p></article>
-            <article><h3>Is this automatic renewal?</h3><p>No. ₹299 is a one-time payment that provides three months of Premium access.</p></article>
+            <article><h3>Is this automatic renewal?</h3><p>No. Premium is a one-time payment: ₹399 for three months or ₹999 for one year. Nothing is charged again unless you choose to renew.</p></article>
+            <article><h3>How do I renew?</h3><p>While your paid plan is active, a Renew button appears on this page and in your profile. Renewing adds three months or a year after your current plan ends, so you never lose paid days.</p></article>
             <article><h3>What happens after seven days?</h3><p>Your free newsletter continues, your watchlist keeps its first five companies, and Telegram disconnects. Choose Premium whenever you are ready to follow up to 50 and reconnect alerts.</p></article>
-            <article><h3>Can I pay before my trial ends?</h3><p>Yes. While your trial is active, choose Buy Premium now. Your paid three-month access begins as soon as Cashfree verifies the payment.</p></article>
+            <article><h3>Can I pay before my trial ends?</h3><p>Yes. While your trial is active, choose Buy Premium now. Your paid access begins as soon as Cashfree verifies the payment.</p></article>
             <article><h3>When does paid Premium begin?</h3><p>Paid access begins only after Cashfree securely confirms that your payment succeeded.</p></article>
             <article><h3>Is this investment advice?</h3><p>No. Market Tide summarises public filings. Always read the original filing before acting.</p></article>
           </div>

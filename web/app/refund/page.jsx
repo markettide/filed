@@ -12,7 +12,7 @@ export default function Refund() {
       <p className="callout">
         <strong>The short version.</strong> You can leave whenever you like — no
         lock-in, no notice. The seven-day trial is free and needs no card. The
-        ₹299 three-month Premium fee is{" "}
+        Premium fee (₹399 for three months or ₹999 for one year) is{" "}
         <strong>non-refundable</strong> once you have joined. We only refund if we
         charged you twice, your payment succeeded but access was not provided,
         or we stop running the service during the term you paid for.
@@ -20,9 +20,10 @@ export default function Refund() {
 
       <h2>1. What you are buying</h2>
       <p>
-        Premium is a three-month plan, paid once up front. It gives you access
-        to the full dashboard and Premium tools for three months after Cashfree
-        verifies the payment.
+        Premium is a three-month or one-year plan, paid once up front. It gives
+        you access to the full dashboard and Premium tools for the period you
+        chose, starting when Cashfree verifies the payment. A renewal bought
+        while a plan is active starts when the current plan ends.
       </p>
       <p>
         The daily email newsletter is free and is not part of this payment.
@@ -43,11 +44,11 @@ export default function Refund() {
       <h2>3. The fee is non-refundable</h2>
       <p>
         <strong>
-          Once paid access has been activated, the three-month fee is not refundable — in part or in
+          Once paid access has been activated, the Premium fee is not refundable — in part or in
           full — for any reason, including if you stop using it or change your
           mind.
         </strong>{" "}
-        Access continues to the end of the three months you paid for, whether you
+        Access continues to the end of the period you paid for, whether you
         use it or not.
       </p>
       <p>
