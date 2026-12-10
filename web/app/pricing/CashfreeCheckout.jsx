@@ -134,9 +134,7 @@ export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
       : accessLoading || !access
         ? "Checking your access…"
         : paid
-          ? renewLocked
-            ? `Renew opens ${formatDate(access.renewalOpensAt)}`
-            : `Renew for ${plan.label} — ₹${plan.price}`
+          ? `Renew for ${plan.label} — ₹${plan.price}`
           : access.trialAvailable
             ? "Start free 7-day trial"
             : access.trialActive
@@ -178,9 +176,7 @@ export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
       {notice && <p className={`checkout-notice ${notice.type}`} role="status">{notice.text}</p>}
       <p className="plan-fine">
         {paid
-          ? renewLocked
-            ? `Your plan is active until ${formatDate(access.paidEndsAt)}. You can renew once, in the last 30 days of your plan.`
-            : `Your plan is active until ${formatDate(access.paidEndsAt)}. Renewing adds ${plan.label} after that date.`
+          ? `Your plan is active until ${formatDate(access.paidEndsAt)}.`
           : access?.trialActive
             ? `Free trial active until ${formatDate(access.trialEndsAt)}. Pay now only if you want paid access to begin immediately.`
             : access?.trialAvailable

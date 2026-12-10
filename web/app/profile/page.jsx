@@ -191,18 +191,12 @@ export default function ProfilePage() {
                     className="btn-lg btn-grad profile-card-action profile-renew"
                     href="/pricing#renew"
                   >
-                    {access.renewalOpen
-                      ? `Renew Premium — ₹${PLANS.premium.price}`
-                      : "Renew Premium · View plan"}
+                    Renew Premium
                   </a>
                 )}
                 <small>{access?.paidActive && access.paidEndsAt
                   ? `Paid access is active until ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.paidEndsAt))}.`
-                    + (access.renewalOpen
-                      ? " You can renew now; the new three months start when this plan ends."
-                      : access.renewalOpensAt
-                        ? ` Renewal opens on ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.renewalOpensAt))}.`
-                        : "")
+
                   : isTrial && access.trialEndsAt
                     ? `Your trial ends on ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(access.trialEndsAt))}. No automatic charge.`
                     : `Premium is a one-time payment of ₹${PLANS.premium.price} for ${PLANS.premium.months} months.`}</small>
