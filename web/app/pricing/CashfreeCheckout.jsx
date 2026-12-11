@@ -9,6 +9,29 @@ let sdkPromise;
 const formatDate = (value) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
 
+function loadCashfreeSdk() {
+  if (typeof window === "undefined") return Promise.reject(new Error("Checkout is unavailable."));
+  if (window.Cashfree) return Promise.resolve(window.Cashfree);
+  if (!sdkPromise) {
+    sdkPromise = new Promise((resolve, reject) => {
+      const existing = document.getElementById("cashfree-js-v3");
+      if (existing) {
+        existing.addEventListener("load", () => resolve(window.Cashfree), { once: true });
+        existing.addEventListener("error", () => reject(new Error("Could not load Cashfree checkout.")), { once: true });
+        return;
+      }
+      const script = document.createElement("script");
+      script.id = "cashfree-js-v3";
+      script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
+      script.async = true;
+      script.onload = () => resolve(window.Cashfree);
+      script.onerror = () => reject(new Error("Could not load Cashfree checkout."));
+      document.head.appendChild(script);
+    });
+  }
+  return sdkPromise;
+}
+
 /** The checkout button for one plan card. planId fixes what this card sells. */
 export default function CashfreeCheckout({ planId = DEFAULT_PLAN_ID }) {
   const { checking, ready, user, openAuth } = useSiteAuth();
