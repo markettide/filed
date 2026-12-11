@@ -41,6 +41,17 @@ jobs:
         working-directory: web
         run: node tests/auth.test.mjs
 
+      # Prices, renewal window and paid-amount checks. No network.
+      - name: Test payments
+        working-directory: web
+        run: node tests/cashfree.test.mjs
+
+      # Catches a function the checkout calls but never defines, which the
+      # build does not ("loadCashfreeSdk is not defined", December 2026).
+      - name: Test checkout component
+        working-directory: web
+        run: node tests/checkout-component.test.mjs
+
       - name: Build
         working-directory: web
         run: npm run build
