@@ -125,6 +125,15 @@ export async function sendEmailCode(to, code) {
   });
 }
 
+/**
+ * A private note to the site owner, e.g. "the renewal email drafts changed".
+ * Goes to OWNER_NOTIFY_EMAIL, or the support inbox if that is not set.
+ */
+export async function sendOwnerNotice({ subject, text, html, idempotencyKey }) {
+  const to = process.env.OWNER_NOTIFY_EMAIL || SUPPORT;
+  return deliver({ to, subject, text, ...(html ? { html } : {}), ...(idempotencyKey ? { idempotencyKey } : {}) });
+}
+
 export async function sendContactMessage({ name, email, message }) {
   return deliver({
     to: SUPPORT,

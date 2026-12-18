@@ -43,7 +43,7 @@ async function existingBroadcast(description) {
  * A deterministic one-person tag keeps each reminder private and makes retries
  * discover the already-created broadcast instead of scheduling a duplicate.
  */
-export async function sendKitTrialReminder({ to, subject, html, idempotencyKey }) {
+export async function sendKitTrialReminder({ to, subject, html, idempotencyKey, previewText }) {
   if (!kitConfigured()) return { sent: false, reason: "Kit not configured" };
   if (!to || !subject || !html || !idempotencyKey) {
     throw new Error("Kit trial reminder is missing required delivery fields.");
@@ -72,7 +72,7 @@ export async function sendKitTrialReminder({ to, subject, html, idempotencyKey }
     method: "POST",
     body: JSON.stringify({
       subject,
-      preview_text: "An update about your Market Tide Premium trial.",
+      preview_text: previewText || "An update about your Market Tide Premium trial.",
       description,
       content: html,
       public: false,

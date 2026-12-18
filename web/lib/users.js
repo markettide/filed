@@ -483,3 +483,109 @@ export async function closeUsersConnection() {
   clientPromise = undefined;
   indexesReady = undefined;
 }
+
+// ---------------------------------------------------------------- renewal reminders
+//
+// Each paid period is identified by its end date, so a member who renews gets
+// a fresh set of reminders for the new period and none left over from the old
+// one. Sent reminders are recorded under renewalReminders.<key>, where the key
+// is "e<end date in ms>_<stage>" (no dots, so it is a safe MongoDB field name).
+
+const RENEWAL_LOOKBACK_MS = 100 * 24 * 60 * 60 * 1000;   // a little past 3 months
+const RENEWAL_LOOKAHEAD_MS = 16 * 24 * 60 * 60 * 1000;   // the first reminder is 15 days out
+
+export function renewalReminderKey(subscriptionEndsAt, stage) {
+  return `e${new Date(subscriptionEndsAt).getTime()}_${stage}`;
+}
+
+/** Paid members whose plan ends within 16 days or ended within ~100 days. */
+export async function listRenewalReminderCandidates(now = new Date(), limit = 200) {
+  const users = await collection();
+  return users.find(
+    {
+      email: { $type: "string", $ne: "" },
+      subscriptionPlan: "premium",
+      subscriptionStatus: { $in: ["active", "expired"] },
+      subscriptionEndsAt: {
+        $gte: new Date(now.getTime() - RENEWAL_LOOKBACK_MS),
+        $lte: new Date(now.getTime() + RENEWAL_LOOKAHEAD_MS),
+      },
+    },
+    {
+      projection: {
+        _id: 0,
+        email: 1,
+        name: 1,
+        subscriptionPlan: 1,
+        subscriptionStatus: 1,
+        subscriptionEndsAt: 1,
+        renewalReminders: 1,
+      },
+    }
+  ).sort({ subscriptionEndsAt: 1 }).limit(Math.max(1, Math.min(Number(limit) || 200, 500))).toArray();
+}
+
+/**
+ * Reserve one renewal reminder. Matches only while the member's plan still
+ * ends on the same date, so a renewal that lands mid-run cancels the email.
+ */
+export async function claimRenewalReminder({ email, subscriptionEndsAt, stage, now = new Date() }) {
+  const users = await collection();
+  const key = renewalReminderKey(subscriptionEndsAt, stage);
+  const staleBefore = new Date(now.getTime() - REMINDER_CLAIM_TTL_MS);
+  const result = await users.updateOne(
+    {
+      email,
+      subscriptionEndsAt: new Date(subscriptionEndsAt),
+      [`renewalReminders.${key}.sentAt`]: { $exists: false },
+      $or: [
+        { [`renewalReminders.${key}.claimedAt`]: { $exists: false } },
+        { [`renewalReminders.${key}.claimedAt`]: { $lt: staleBefore } },
+      ],
+    },
+    { $set: { [`renewalReminders.${key}.claimedAt`]: now }, $unset: { [`renewalReminders.${key}.error`]: "" } }
+  );
+  return result.modifiedCount === 1;
+}
+
+export async function completeRenewalReminder({ email, subscriptionEndsAt, stage, providerId, now = new Date() }) {
+  const users = await collection();
+  const key = renewalReminderKey(subscriptionEndsAt, stage);
+  await users.updateOne(
+    { email, [`renewalReminders.${key}.sentAt`]: { $exists: false } },
+    {
+      $set: {
+        [`renewalReminders.${key}.sentAt`]: now,
+        ...(providerId ? { [`renewalReminders.${key}.providerId`]: String(providerId).slice(0, 160) } : {}),
+      },
+      $unset: { [`renewalReminders.${key}.claimedAt`]: "" },
+    }
+  );
+}
+
+export async function releaseRenewalReminder({ email, subscriptionEndsAt, stage, error }) {
+  const users = await collection();
+  const key = renewalReminderKey(subscriptionEndsAt, stage);
+  await users.updateOne(
+    { email, [`renewalReminders.${key}.sentAt`]: { $exists: false } },
+    {
+      $set: { [`renewalReminders.${key}.error`]: String(error || "delivery failed").slice(0, 300) },
+      $unset: { [`renewalReminders.${key}.claimedAt`]: "" },
+    }
+  );
+}
+
+/** Small key/value store for the last email drafts the owner was told about. */
+export async function readEmailDraftState(id) {
+  await collection();
+  const client = await clientPromise;
+  const state = client.db(process.env.MONGODB_DB || "market_tide").collection("email_drafts");
+  return state.findOne({ _id: id });
+}
+
+export async function saveEmailDraftState(id, value) {
+  await collection();
+  const client = await clientPromise;
+  const state = client.db(process.env.MONGODB_DB || "market_tide").collection("email_drafts");
+  await state.updateOne({ _id: id }, { $set: { ...value, updatedAt: new Date() } }, { upsert: true });
+}
