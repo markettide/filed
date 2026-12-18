@@ -1,5 +1,6 @@
 import { configured as kitConfigured } from "../../../../lib/kit.js";
 import { processTrialReminders } from "../../../../lib/trial-reminders.js";
+import { notifyOwnerIfDraftsChanged, processRenewalReminders } from "../../../../lib/renewal-reminders.js";
 import { configured as usersConfigured } from "../../../../lib/users.js";
 
 export const runtime = "nodejs";
@@ -35,7 +36,24 @@ export async function GET(request) {
 
   try {
     const result = await processTrialReminders({ dryRun, limit });
-    return Response.json({ ok: true, dryRun, ...result });
+    // Renewal reminders for paid members run in the same daily job (Vercel
+    // limits how many cron jobs a project may have). A failure here must not
+    // hide the trial result, so each part reports separately.
+    let renewal;
+    try {
+      renewal = await processRenewalReminders({ dryRun, limit: Math.max(limit, 200) });
+    } catch (error) {
+      console.error("[renewal reminders] failed:", error.message || error);
+      renewal = { error: "Could not process renewal reminders." };
+    }
+    let drafts;
+    try {
+      drafts = dryRun ? { skipped: "dry run" } : await notifyOwnerIfDraftsChanged();
+    } catch (error) {
+      console.error("[renewal reminders] draft notice failed:", error.message || error);
+      drafts = { error: "Could not check the email drafts." };
+    }
+    return Response.json({ ok: true, dryRun, ...result, renewal, drafts });
   } catch (error) {
     console.error("[trial reminders] cron failed:", error.message || error);
     return Response.json({ error: "Could not process trial reminders." }, { status: 502 });

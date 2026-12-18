@@ -52,6 +52,12 @@ jobs:
         working-directory: web
         run: node tests/checkout-component.test.mjs
 
+      # Renewal reminder schedule, prices from the plan list, and the owner
+      # notice when the drafts change. No network.
+      - name: Test renewal reminders
+        working-directory: web
+        run: node tests/renewal-reminders.test.mjs
+
       - name: Build
         working-directory: web
         run: npm run build
